@@ -6,6 +6,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PB Griya Bugar Management System</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    html.dark body,
+    html.dark .bg-slate-50 {
+      background-color: #0f172a !important;
+      color: #f1f5f9;
+    }
+
+    html.dark .bg-white {
+      background-color: #1e293b !important;
+      color: #f1f5f9;
+    }
+
+    html.dark .bg-slate-100 {
+      background-color: #334155 !important;
+    }
+
+    html.dark .border-slate-200,
+    html.dark .border-slate-100 {
+      border-color: #334155 !important;
+    }
+
+    html.dark .border-slate-300 {
+      border-color: #475569 !important;
+    }
+
+    html.dark .divide-slate-100> :not([hidden])~ :not([hidden]) {
+      border-color: #334155 !important;
+    }
+
+    html.dark .text-slate-900,
+    html.dark .text-slate-800,
+    html.dark .text-blue-950 {
+      color: #f8fafc !important;
+    }
+
+    html.dark .text-slate-700,
+    html.dark .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+
+    html.dark .text-slate-500,
+    html.dark .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+
+    html.dark .hover\:bg-slate-50:hover,
+    html.dark .hover\:bg-slate-50\/70:hover,
+    html.dark .hover\:bg-slate-50\/80:hover,
+    html.dark .hover\:bg-slate-100:hover {
+      background-color: #334155 !important;
+    }
+  </style>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -127,7 +190,7 @@ interface Participant {
   memberCode: string;
   fullName: string;
   alias: string | null;
-  programGroup: 'PUSDIKLAT' | 'ACADEMY';
+  programGroup: 'PUSDIKLAT' | 'ACADEMY' | 'NON_ACADEMY';
   status: AthleteStatus;
   scholarshipType: ScholarshipType;
   monthlyFee: number | null;
@@ -2639,6 +2702,7 @@ function ParticipantsDatabasePage({
             <option value="ALL">Semua Kelompok</option>
             <option value="PUSDIKLAT">Pusdiklat</option>
             <option value="ACADEMY">Academy</option>
+            <option value="NON_ACADEMY">Non-Akademi</option>
           </select>
 
           <select
@@ -2697,10 +2761,12 @@ function ParticipantsDatabasePage({
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       p.programGroup === 'PUSDIKLAT'
                         ? 'bg-blue-50 text-blue-900 border border-blue-200'
-                        : 'bg-purple-50 text-purple-900 border border-purple-200'
+                        : p.programGroup === 'ACADEMY'
+                        ? 'bg-purple-50 text-purple-900 border border-purple-200'
+                        : 'bg-slate-100 text-slate-700 border border-slate-300'
                     }`}
                   >
-                    {p.programGroup}
+                    {p.programGroup === 'NON_ACADEMY' ? 'NON-AKADEMI' : p.programGroup}
                   </span>
                   {p.scholarshipType === 'BEASISWA' ? (
                     <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[10px]">
@@ -2784,10 +2850,12 @@ function ParticipantsDatabasePage({
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                           p.programGroup === 'PUSDIKLAT'
                             ? 'bg-blue-50 text-blue-900 border border-blue-200'
-                            : 'bg-purple-50 text-purple-900 border border-purple-200'
+                            : p.programGroup === 'ACADEMY'
+                            ? 'bg-purple-50 text-purple-900 border border-purple-200'
+                            : 'bg-slate-100 text-slate-700 border border-slate-300'
                         }`}
                       >
-                        {p.programGroup}
+                        {p.programGroup === 'NON_ACADEMY' ? 'NON-AKADEMI' : p.programGroup}
                       </span>
                     </td>
                     <td className="py-3 px-4">
@@ -3033,7 +3101,7 @@ function EditParticipantModal({
   const auth = useContext(AuthContext)!;
   const [fullName, setFullName] = useState(participant.fullName);
   const [alias, setAlias] = useState(participant.alias || '');
-  const [programGroup, setProgramGroup] = useState<'PUSDIKLAT' | 'ACADEMY'>(participant.programGroup);
+  const [programGroup, setProgramGroup] = useState<'PUSDIKLAT' | 'ACADEMY' | 'NON_ACADEMY'>(participant.programGroup);
   const [status, setStatus] = useState<AthleteStatus>(participant.status);
   const [scholarshipType, setScholarshipType] = useState<ScholarshipType>(participant.scholarshipType);
   const [monthlyFee, setMonthlyFee] = useState<string>(
@@ -3143,16 +3211,31 @@ function EditParticipantModal({
               <label className="block font-semibold text-slate-700 mb-1">Kelompok Latihan</label>
               <select
                 value={programGroup}
-                onChange={(e) => setProgramGroup(e.target.value as 'PUSDIKLAT' | 'ACADEMY')}
+                onChange={(e) => setProgramGroup(e.target.value as 'PUSDIKLAT' | 'ACADEMY' | 'NON_ACADEMY')}
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
               >
                 <option value="PUSDIKLAT">PUSDIKLAT</option>
                 <option value="ACADEMY">ACADEMY</option>
+                <option value="NON_ACADEMY">Non-Akademi (Umum / Luar Akademi)</option>
               </select>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Status Keaktifan</label>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block font-semibold text-slate-700">Status Keaktifan</label>
+                {status !== 'OUT' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStatus('OUT');
+                      setConfirmStep(true);
+                    }}
+                    className="text-[11px] font-semibold text-red-600 hover:underline"
+                  >
+                    Tandai Keluar (OUT)
+                  </button>
+                )}
+              </div>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as AthleteStatus)}
@@ -3160,7 +3243,7 @@ function EditParticipantModal({
               >
                 <option value="ACTIVE">Aktif</option>
                 <option value="CUTI">Cuti</option>
-                <option value="OUT">OUT</option>
+                <option value="OUT">OUT (Sudah Keluar)</option>
                 <option value="MAGANG">Magang</option>
                 <option value="BATAL">Batal</option>
                 {canArchive && <option value="ARCHIVED">Arsipkan</option>}
@@ -3268,7 +3351,7 @@ function AddParticipantPage({
 }) {
   const [fullName, setFullName] = useState('');
   const [alias, setAlias] = useState('');
-  const [programGroup, setProgramGroup] = useState<'PUSDIKLAT' | 'ACADEMY'>('ACADEMY');
+  const [programGroup, setProgramGroup] = useState<'PUSDIKLAT' | 'ACADEMY' | 'NON_ACADEMY'>('ACADEMY');
   const [status, setStatus] = useState<AthleteStatus>('ACTIVE');
   const [scholarshipType, setScholarshipType] = useState<ScholarshipType>('REGULER');
   const [monthlyFee, setMonthlyFee] = useState('');
@@ -3388,11 +3471,12 @@ function AddParticipantPage({
             <label className="block font-semibold text-slate-700 mb-1">Kelompok Program *</label>
             <select
               value={programGroup}
-              onChange={(e) => setProgramGroup(e.target.value as 'PUSDIKLAT' | 'ACADEMY')}
+              onChange={(e) => setProgramGroup(e.target.value as 'PUSDIKLAT' | 'ACADEMY' | 'NON_ACADEMY')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
             >
               <option value="PUSDIKLAT">PUSDIKLAT</option>
               <option value="ACADEMY">ACADEMY</option>
+              <option value="NON_ACADEMY">Non-Akademi (Umum / Luar Akademi)</option>
             </select>
           </div>
 
@@ -4908,6 +4992,18 @@ function App() {
   const [activeMenu, setActiveMenu] = useState<MenuKey>('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    readLocalCollection<'light' | 'dark'>('theme', 'light')
+  );
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
+    writeLocalCollection('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
   useEffect(() => {
     const initHashes = async () => {
@@ -5021,7 +5117,7 @@ function App() {
     rows: Array<{
       fullName: string;
       alias: string;
-      programGroup: 'PUSDIKLAT' | 'ACADEMY';
+      programGroup: 'PUSDIKLAT' | 'ACADEMY' | 'NON_ACADEMY';
       scholarshipType: ScholarshipType;
       monthlyFee: number | null;
     }>
@@ -5383,17 +5479,60 @@ function App() {
               <header className="sticky top-0 z-20 h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 min-w-0">
                   <button
+                    type="button"
                     onClick={() => setMobileMenuOpen(true)}
-                    className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100"
+                    aria-label="Buka Menu"
+                    className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 active:bg-slate-200 shrink-0"
                   >
-                    <Menu className="w-5 h-5" />
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="w-5 h-5"
+                    >
+                      <line x1="4" x2="20" y1="6" y2="6" />
+                      <line x1="4" x2="20" y1="12" y2="12" />
+                      <line x1="4" x2="20" y1="18" y2="18" />
+                    </svg>
+                    <span className="text-xs font-semibold">Menu</span>
                   </button>
                   <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-blue-950 truncate">
                     PB GRIYA BUGAR MANAGEMENT SYSTEM
                   </h1>
                 </div>
 
-                <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={toggleTheme}
+                    title={theme === 'dark' ? 'Ganti ke Light Mode' : 'Ganti ke Dark Mode'}
+                    aria-label="Toggle Tema"
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition-colors"
+                  >
+                    {theme === 'dark' ? (
+                      <>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-amber-400">
+                          <circle cx="12" cy="12" r="4" />
+                          <path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+                        </svg>
+                        <span className="hidden sm:inline">Light</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-slate-700">
+                          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                        </svg>
+                        <span className="hidden sm:inline">Dark</span>
+                      </>
+                    )}
+                  </button>
+
                   <button
                     onClick={() => setIsOnline(!isOnline)}
                     title="Klik untuk menguji mode Online / Offline"
