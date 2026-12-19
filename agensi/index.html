@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DigiWork - Social Media Content Production</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:ital,wght@0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            orange: '#FF7315',
+                            orangeHover: '#E55D00',
+                            cream: '#F5EFE6',
+                            peach: '#FCE3C9',
+                            dark: '#0A0A0A',
+                            cardDark: '#161616',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Animasi mengambang halus untuk ikon media sosial */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+            50% { transform: translateY(-8px) rotate(var(--rot, 0deg)); }
+        }
+        .float-icon {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+        .float-delay-1 { animation-delay: 0.4s; }
+        .float-delay-2 { animation-delay: 0.9s; }
+        .float-delay-3 { animation-delay: 1.4s; }
+        .float-delay-4 { animation-delay: 1.9s; }
+
+        /* Efek garis bawah pada teks miring */
+        .hero-bg {
+            background: radial-gradient(circle at 75% 40%, #2a1d13 0%, #0d0d0d 55%, #050505 100%);
+        }
+        .premium-header-bg {
+            background: linear-gradient(110deg, #090909 0%, #1a1a1a 60%, #4d280a 100%);
+        }
+    </style>
+</head>
+<body class="font-sans text-neutral-900 bg-brand-cream antialiased overflow-x-hidden">
+
+    <!-- ==================== HEADER / NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 bg-black/90 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+            <!-- Logo DigiWork -->
+            <a href="#home" class="flex flex-col leading-none group">
+                <span class="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
+                    Digi<span class="text-brand-orange">Work</span>
+                </span>
+                <span class="text-[9px] sm:text-[10px] text-neutral-400 tracking-wide mt-0.5">
+                    Digital Solutions for Business Growth
+                </span>
+            </a>
+
+            <!-- Navigasi Desktop -->
+            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-neutral-300">
+                <a href="#home" class="text-white border-b-2 border-brand-orange pb-1">Home</a>
+                <a href="#layanan" class="hover:text-white transition">Layanan</a>
+                <a href="#paket" class="hover:text-white transition">Paket</a>
+                <a href="#jadwal" class="hover:text-white transition">Jadwal</a>
+                <a href="#kontak" class="hover:text-white transition">Kontak</a>
+            </nav>
+
+            <!-- Tombol CTA Desktop & Hamburger Mobile -->
+            <div class="flex items-center gap-3">
+                <button onclick="openContactModal('Konsultasi Umum')" class="hidden sm:inline-flex items-center gap-2 bg-brand-orange hover:bg-brand-orangeHover text-white text-sm font-bold px-5 py-2.5 rounded-full shadow-lg shadow-orange-600/20 transition transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                    Hubungi Kami
+                </button>
+                <button id="mobile-menu-btn" aria-label="Buka Menu" class="md:hidden text-white p-2 rounded-lg hover:bg-white/10 transition">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigasi Mobile Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-neutral-950 border-t border-white/10 px-4 pt-2 pb-4 space-y-2">
+            <a href="#home" class="block px-3 py-2 rounded-lg text-white font-semibold bg-white/10">Home</a>
+            <a href="#layanan" class="block px-3 py-2 rounded-lg text-neutral-300 hover:bg-white/5">Layanan</a>
+            <a href="#paket" class="block px-3 py-2 rounded-lg text-neutral-300 hover:bg-white/5">Paket</a>
+            <a href="#jadwal" class="block px-3 py-2 rounded-lg text-neutral-300 hover:bg-white/5">Jadwal</a>
+            <a href="#kontak" class="block px-3 py-2 rounded-lg text-neutral-300 hover:bg-white/5">Kontak</a>
+            <button onclick="openContactModal('Konsultasi Umum')" class="w-full mt-2 flex items-center justify-center gap-2 bg-brand-orange text-white text-sm font-bold px-5 py-3 rounded-full">
+                <i class="fa-solid fa-paper-plane text-xs"></i> Hubungi Kami
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section id="home" class="hero-bg relative overflow-hidden pt-12 pb-16 lg:pt-16 lg:pb-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+            
+            <!-- Kolom Kiri: Headline & Deskripsi -->
+            <div class="lg:col-span-6 relative z-10 flex items-start gap-4 sm:gap-5">
+                <!-- Garis Aksen Oranye Vertikal -->
+                <div class="w-1.5 sm:w-2 bg-brand-orange rounded-full self-stretch min-h-[160px] shrink-0"></div>
+                <div>
+                    <h1 class="font-display font-extrabold text-4xl sm:text-5xl xl:text-6xl leading-[1.05] tracking-tight text-white uppercase">
+                        Social Media
+                        <span class="block text-brand-orange mt-1">Content</span>
+                        <span class="block mt-1">Production</span>
+                    </h1>
+                    <p class="font-display italic font-semibold text-white/95 text-lg sm:text-xl mt-4">
+                        Your Business Deserves to Be Seen Every Day.
+                    </p>
+                    <p class="text-neutral-300 text-sm sm:text-base mt-3 max-w-md leading-relaxed">
+                        DigiWork hadir membantu bisnis Anda memiliki konten media sosial yang menarik, profesional, dan konsisten.
+                    </p>
+                    <div class="mt-6 flex flex-wrap items-center gap-3">
+                        <a href="#paket" class="inline-flex items-center gap-2.5 bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm sm:text-base px-6 py-3 rounded-full shadow-lg shadow-orange-600/30 transition transform hover:-translate-y-0.5">
+                            Lihat Paket <i class="fa-solid fa-arrow-right text-sm"></i>
+                        </a>
+                        <a href="https://wa.me/6287878224307" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 font-semibold text-sm px-5 py-3 rounded-full transition">
+                            <i class="fa-brands fa-whatsapp text-green-400 text-base"></i> 0878-7822-4307
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Mockup Smartphone & Ikon Mengambang -->
+            <div class="lg:col-span-6 relative flex items-center justify-center min-h-[340px] sm:min-h-[400px]">
+                <!-- Glowing Backdrop -->
+                <div class="absolute w-72 h-72 sm:w-80 sm:h-80 bg-brand-orange/20 rounded-full blur-3xl"></div>
+
+                <!-- Floating Social Icons -->
+                <div class="float-icon absolute top-4 left-4 sm:left-10 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center text-white text-2xl sm:text-3xl shadow-xl" style="--rot:-12deg">
+                    <i class="fa-brands fa-instagram"></i>
+                </div>
+
+                <div class="float-icon float-delay-1 absolute bottom-16 left-2 sm:left-6 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#1877F2] flex items-center justify-center text-white text-xl sm:text-2xl shadow-xl" style="--rot:-10deg">
+                    <i class="fa-brands fa-facebook-f"></i>
+                </div>
+
+                <div class="float-icon float-delay-2 absolute top-10 right-4 sm:right-12 z-20 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-black border border-white/20 flex items-center justify-center text-white text-2xl shadow-xl" style="--rot:12deg">
+                    <i class="fa-brands fa-tiktok"></i>
+                </div>
+
+                <div class="float-icon float-delay-3 absolute bottom-14 right-4 sm:right-10 z-20 w-12 h-10 sm:w-14 sm:h-11 rounded-xl bg-[#FF0000] flex items-center justify-center text-white text-xl shadow-xl" style="--rot:8deg">
+                    <i class="fa-brands fa-youtube"></i>
+                </div>
+
+                <div class="float-icon float-delay-4 absolute bottom-2 left-16 sm:left-24 z-20 px-3 py-2 rounded-xl bg-brand-orange text-white text-sm shadow-lg" style="--rot:-6deg">
+                    <i class="fa-solid fa-heart"></i>
+                </div>
+
+                <!-- Mockup Smartphone -->
+                <div class="relative z-10 w-56 sm:w-64 bg-neutral-900 rounded-[2.2rem] p-2.5 shadow-2xl border-2 border-neutral-700 transform rotate-6 hover:rotate-2 transition duration-500">
+                    <!-- Notch -->
+                    <div class="w-20 h-4 bg-black rounded-full mx-auto mb-2"></div>
+                    <!-- Screen -->
+                    <div class="bg-white rounded-[1.6rem] overflow-hidden">
+                        <div class="relative h-56 sm:h-64 bg-gradient-to-br from-slate-800 via-slate-900 to-black p-4 flex flex-col justify-center items-center text-center">
+                            <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:14px_14px]"></div>
+                            <p class="font-display italic font-extrabold text-white text-2xl sm:text-3xl leading-tight relative z-10">
+                                Grow
+                                <span class="block text-brand-orange">Your Business</span>
+                            </p>
+                            <div class="mt-3 relative z-10 px-3 py-1 rounded-full bg-white/10 text-[10px] text-neutral-200 font-semibold border border-white/15">
+                                #DigiWorkAgency
+                            </div>
+                        </div>
+                        <!-- Bar Interaksi Instagram Mockup -->
+                        <div class="px-4 py-3 flex items-center justify-between text-neutral-800 text-lg bg-white">
+                            <div class="flex items-center gap-3">
+                                <i class="fa-solid fa-heart text-red-500"></i>
+                                <i class="fa-regular fa-comment"></i>
+                                <i class="fa-regular fa-paper-plane"></i>
+                            </div>
+                            <i class="fa-regular fa-bookmark"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tagline Kanan (Desktop) -->
+                <div class="hidden xl:block absolute -right-4 bottom-8 text-right transform -rotate-3">
+                    <p class="font-display italic font-bold text-white text-lg leading-snug">
+                        Creative Content.<br>
+                        Consistent Presence.<br>
+                        Stronger Branding.
+                    </p>
+                    <div class="h-1 w-28 bg-brand-orange rounded-full ml-auto mt-1.5"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PAKET LAYANAN SECTION ==================== -->
+    <section id="paket" class="py-14 sm:py-16 lg:py-20 bg-brand-cream">
+        <div id="layanan" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-start">
+                
+                <!-- Kolom Kiri: Pengantar Pilihan Paket -->
+                <div class="lg:col-span-3 lg:border-r lg:border-neutral-300 lg:pr-6">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-1.5 h-8 bg-brand-orange rounded-full shrink-0 mt-1"></div>
+                        <h2 class="font-display font-extrabold text-2xl sm:text-3xl leading-tight text-neutral-900 uppercase">
+                            Pilih Paket Yang Sesuai Dengan Bisnis Anda
+                        </h2>
+                    </div>
+                    <p class="text-sm text-neutral-600 mt-3 leading-relaxed">
+                        Dua pilihan paket layanan dengan kualitas terbaik, untuk kebutuhan konten media sosial Anda.
+                    </p>
+                    <ul class="mt-5 space-y-2.5 text-sm font-medium text-neutral-800">
+                        <li class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-circle-check text-brand-orange text-base"></i>
+                            Konten berkualitas
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-circle-check text-brand-orange text-base"></i>
+                            Desain profesional
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-circle-check text-brand-orange text-base"></i>
+                            Jadwal tayang fleksibel
+                        </li>
+                        <li class="flex items-center gap-2.5">
+                            <i class="fa-solid fa-circle-check text-brand-orange text-base"></i>
+                            Siap digunakan
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Kolom Tengah: REGULAR PACKAGE -->
+                <div class="lg:col-span-4 bg-white rounded-2xl shadow-lg border border-neutral-200 overflow-hidden flex flex-col justify-between hover:shadow-xl transition">
+                    <div>
+                        <div class="p-5 sm:p-6 border-b border-neutral-100 flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="font-display font-extrabold text-xl sm:text-2xl text-neutral-900 uppercase tracking-tight">
+                                    Regular Package
+                                </h3>
+                                <span class="inline-block mt-1.5 bg-brand-orange text-white text-xs font-bold px-3.5 py-1 rounded-full">
+                                    Creative Graphic Design
+                                </span>
+                            </div>
+                            <div class="w-11 h-11 rounded-xl border-2 border-neutral-200 flex items-center justify-center text-neutral-700 text-xl shrink-0">
+                                <i class="fa-regular fa-image"></i>
+                            </div>
+                        </div>
+
+                        <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                            <!-- List Fitur -->
+                            <div class="sm:col-span-7">
+                                <p class="font-display font-extrabold text-xl leading-tight text-neutral-900">
+                                    3 Konten<br>Setiap Hari
+                                </p>
+                                <ul class="mt-4 space-y-2 text-xs sm:text-sm text-neutral-700">
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>Desain grafis sesuai identitas bisnis</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>Copywriting dan caption</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>Konten promosi, edukasi & informasi</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>File digital siap upload</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Kotak Harga -->
+                            <div class="sm:col-span-5 flex flex-col gap-2.5">
+                                <button onclick="openContactModal('Regular Package - 2 Minggu (Rp750.000)')" class="w-full text-center bg-brand-peach hover:bg-orange-200 border border-orange-200 rounded-xl p-3 transition">
+                                    <p class="text-xs font-bold text-neutral-900">2 Minggu</p>
+                                    <p class="text-[11px] text-neutral-600">(42 Konten)</p>
+                                    <p class="font-display font-extrabold text-base text-neutral-900 mt-1">Rp750.000</p>
+                                </button>
+                                <button onclick="openContactModal('Regular Package - 1 Bulan (Rp1.350.000)')" class="w-full text-center bg-brand-peach hover:bg-orange-200 border border-orange-200 rounded-xl p-3 transition">
+                                    <p class="text-xs font-bold text-neutral-900">1 Bulan</p>
+                                    <p class="text-[11px] text-neutral-600">(90 Konten)</p>
+                                    <p class="font-display font-extrabold text-base text-neutral-900 mt-1">Rp1.350.000</p>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-1.5 bg-brand-orange w-full"></div>
+                </div>
+
+                <!-- Kolom Kanan: PREMIUM PACKAGE -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-xl border border-neutral-300 overflow-hidden flex flex-col justify-between hover:shadow-2xl transition">
+                    <div>
+                        <div class="premium-header-bg p-5 sm:p-6 flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="font-display font-extrabold text-xl sm:text-2xl text-white uppercase tracking-tight">
+                                    Premium Package
+                                </h3>
+                                <span class="inline-block mt-1.5 bg-brand-orange text-white text-xs font-bold px-3.5 py-1 rounded-full">
+                                    Graphic Design + Motion Video
+                                </span>
+                            </div>
+                            <div class="w-11 h-11 rounded-xl border border-white/25 bg-white/10 flex items-center justify-center text-white text-lg shrink-0">
+                                <i class="fa-solid fa-play"></i>
+                            </div>
+                        </div>
+
+                        <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                            <!-- List Fitur -->
+                            <div class="sm:col-span-7">
+                                <p class="font-display font-extrabold text-xl leading-tight text-neutral-900">
+                                    3 Konten<br>Setiap Hari
+                                </p>
+                                <ul class="mt-4 space-y-2 text-xs sm:text-sm text-neutral-700">
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>Semua fasilitas Regular, ditambah:</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>Video motion yang lebih menarik</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>Animasi teks dan elemen visual</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <i class="fa-solid fa-circle-check text-brand-orange mt-0.5 shrink-0"></i>
+                                        <span>8 Video motion per bulan</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Kotak Harga -->
+                            <div class="sm:col-span-5 flex flex-col gap-2.5">
+                                <button onclick="openContactModal('Premium Package - 2 Minggu (Rp1.250.000)')" class="w-full text-center bg-brand-peach hover:bg-orange-200 border border-orange-200 rounded-xl p-3 transition">
+                                    <p class="text-xs font-bold text-neutral-900">2 Minggu</p>
+                                    <p class="text-[11px] text-neutral-600">(42 Konten)</p>
+                                    <p class="font-display font-extrabold text-base text-neutral-900 mt-1">Rp1.250.000</p>
+                                </button>
+                                <button onclick="openContactModal('Premium Package - 1 Bulan (Rp2.250.000)')" class="w-full text-center bg-brand-peach hover:bg-orange-200 border border-orange-200 rounded-xl p-3 transition">
+                                    <p class="text-xs font-bold text-neutral-900">1 Bulan</p>
+                                    <p class="text-[11px] text-neutral-600">(90 Konten)</p>
+                                    <p class="font-display font-extrabold text-base text-neutral-900 mt-1">Rp2.250.000</p>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="h-1.5 bg-brand-orange w-full"></div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== WAKTU TAYANG & KEUNGGULAN SECTION ==================== -->
+    <section id="jadwal" class="bg-brand-dark text-white py-10 sm:py-12 border-y border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 xl:grid-cols-12 gap-8 items-center">
+            
+            <!-- Pilihan Waktu Tayang Interaktif -->
+            <div class="xl:col-span-7 flex flex-col md:flex-row md:items-center gap-6">
+                <div class="shrink-0">
+                    <h3 class="font-display font-bold text-xl sm:text-2xl">
+                        Pilih Waktu Tayang <span class="text-brand-orange">Konten</span>
+                    </h3>
+                    <p class="text-xs text-neutral-400 mt-1">
+                        Sesuaikan jadwal dengan karakter audiens Anda.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full">
+                    <button type="button" data-schedule="Morning (07.00 - 12.00 - 19.00 WIB)" class="schedule-btn active-schedule bg-brand-cardDark border-2 border-brand-orange rounded-xl p-3 text-center transition hover:bg-neutral-800">
+                        <i class="fa-solid fa-sun text-brand-orange text-lg mb-1"></i>
+                        <p class="font-bold text-xs sm:text-sm text-white">Morning</p>
+                        <p class="text-[10px] text-neutral-400 mt-0.5">07.00 – 12.00 – 19.00 WIB</p>
+                    </button>
+
+                    <button type="button" data-schedule="Prime Time (09.00 - 15.00 - 20.00 WIB)" class="schedule-btn bg-brand-cardDark border border-white/15 rounded-xl p-3 text-center transition hover:border-brand-orange/60 hover:bg-neutral-800">
+                        <i class="fa-solid fa-fire text-amber-400 text-lg mb-1"></i>
+                        <p class="font-bold text-xs sm:text-sm text-white">Prime Time</p>
+                        <p class="text-[10px] text-neutral-400 mt-0.5">09.00 – 15.00 – 20.00 WIB</p>
+                    </button>
+
+                    <button type="button" data-schedule="Night Owl (11.00 - 17.00 - 21.00 WIB)" class="schedule-btn bg-brand-cardDark border border-white/15 rounded-xl p-3 text-center transition hover:border-brand-orange/60 hover:bg-neutral-800">
+                        <i class="fa-solid fa-moon text-yellow-300 text-lg mb-1"></i>
+                        <p class="font-bold text-xs sm:text-sm text-white">Night Owl</p>
+                        <p class="text-[10px] text-neutral-400 mt-0.5">11.00 – 17.00 – 21.00 WIB</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Keunggulan DigiWork -->
+            <div class="xl:col-span-5 grid grid-cols-2 sm:grid-cols-4 gap-4 xl:border-l xl:border-white/15 xl:pl-6">
+                <div class="text-left">
+                    <i class="fa-solid fa-rocket text-brand-orange text-xl mb-2"></i>
+                    <p class="font-bold text-xs sm:text-sm">Konsisten</p>
+                    <p class="text-[10px] text-neutral-400 leading-snug mt-0.5">Konten terjadwal dan terencana</p>
+                </div>
+                <div class="text-left">
+                    <i class="fa-solid fa-gem text-brand-orange text-xl mb-2"></i>
+                    <p class="font-bold text-xs sm:text-sm">Profesional</p>
+                    <p class="text-[10px] text-neutral-400 leading-snug mt-0.5">Desain berkualitas sesuai brand</p>
+                </div>
+                <div class="text-left">
+                    <i class="fa-solid fa-clock text-brand-orange text-xl mb-2"></i>
+                    <p class="font-bold text-xs sm:text-sm">Praktis</p>
+                    <p class="text-[10px] text-neutral-400 leading-snug mt-0.5">Hemat waktu, fokus pada bisnis</p>
+                </div>
+                <div class="text-left">
+                    <i class="fa-solid fa-chart-line text-brand-orange text-xl mb-2"></i>
+                    <p class="font-bold text-xs sm:text-sm">Berkembang</p>
+                    <p class="text-[10px] text-neutral-400 leading-snug mt-0.5">Bangun brand lebih kuat</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== FOOTER CTA ==================== -->
+    <footer id="kontak" class="bg-brand-cream py-10 sm:py-12 relative overflow-hidden">
+        <!-- Aksen Diagonal Kanan -->
+        <div class="hidden md:block absolute -right-12 -bottom-12 w-64 h-64 bg-brand-orange/90 transform rotate-45 rounded-3xl"></div>
+        <div class="hidden md:block absolute -right-6 -bottom-16 w-48 h-48 bg-neutral-900 transform rotate-45 rounded-2xl"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <!-- Kiri: Logo & Pesan -->
+            <div class="flex flex-col sm:flex-row items-center gap-5 sm:gap-6 text-center sm:text-left">
+                <div class="flex flex-col leading-none">
+                    <span class="font-display font-extrabold text-3xl text-neutral-900">
+                        Digi<span class="text-brand-orange">Work</span>
+                    </span>
+                    <span class="text-[10px] text-neutral-600 mt-1">
+                        Digital Solutions for Business Growth
+                    </span>
+                </div>
+
+                <div class="hidden sm:block w-px h-14 bg-neutral-400/60"></div>
+
+                <div>
+                    <p class="italic font-semibold text-sm sm:text-base text-neutral-900 leading-snug">
+                        Saatnya tampil lebih konsisten, kreatif, dan profesional<br class="hidden sm:inline">
+                        di media sosial bersama <span class="text-neutral-900 font-extrabold">DigiWork!</span>
+                    </p>
+                    <div class="h-1 w-28 bg-brand-orange rounded-full mt-1 mx-auto sm:mx-0"></div>
+                    <a href="https://wa.me/6287878224307" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-neutral-800 hover:text-brand-orange transition mt-2">
+                        <i class="fa-brands fa-whatsapp text-green-600 text-base"></i>
+                        0878-7822-4307
+                    </a>
+                </div>
+            </div>
+
+            <!-- Kanan: Tombol Hubungi Kami -->
+            <button onclick="openContactModal('Konsultasi dari Footer')" class="inline-flex items-center gap-2.5 bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm sm:text-base px-7 py-3.5 rounded-full shadow-lg shadow-orange-600/25 transition transform hover:-translate-y-0.5 shrink-0">
+                <i class="fa-solid fa-paper-plane text-xs"></i>
+                Hubungi Kami Sekarang
+                <i class="fa-solid fa-arrow-right text-sm"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL PEMESANAN / KONSULTASI ==================== -->
+    <div id="contact-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
+            <button onclick="closeContactModal()" aria-label="Tutup" class="absolute top-4 right-4 text-neutral-400 hover:text-neutral-800 text-xl transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Form Pemesanan -->
+            <form id="order-form" class="space-y-4">
+                <div>
+                    <h3 class="font-display font-extrabold text-xl text-neutral-900">
+                        Hubungi <span class="text-brand-orange">DigiWork</span>
+                    </h3>
+                    <p class="text-xs text-neutral-500 mt-1">
+                        Isi data singkat di bawah ini untuk terhubung langsung ke WhatsApp kami.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="modal-package" class="block text-xs font-bold text-neutral-700 mb-1">Paket Pilihan</label>
+                    <select id="modal-package" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange">
+                        <option value="Konsultasi Umum">Konsultasi Umum</option>
+                        <option value="Regular Package - 2 Minggu (Rp750.000)">Regular Package - 2 Minggu (Rp750.000)</option>
+                        <option value="Regular Package - 1 Bulan (Rp1.350.000)">Regular Package - 1 Bulan (Rp1.350.000)</option>
+                        <option value="Premium Package - 2 Minggu (Rp1.250.000)">Premium Package - 2 Minggu (Rp1.250.000)</option>
+                        <option value="Premium Package - 1 Bulan (Rp2.250.000)">Premium Package - 1 Bulan (Rp2.250.000)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="modal-schedule" class="block text-xs font-bold text-neutral-700 mb-1">Jadwal Tayang</label>
+                    <input id="modal-schedule" type="text" readonly class="w-full rounded-xl border border-neutral-200 bg-neutral-100 px-3.5 py-2.5 text-sm text-neutral-700">
+                </div>
+
+                <div>
+                    <label for="modal-name" class="block text-xs font-bold text-neutral-700 mb-1">Nama / Nama Bisnis</label>
+                    <input id="modal-name" type="text" required placeholder="Contoh: Budi - Kopi Nusantara" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange">
+                </div>
+
+                <div>
+                    <label for="modal-phone" class="block text-xs font-bold text-neutral-700 mb-1">Nomor WhatsApp</label>
+                    <input id="modal-phone" type="tel" required placeholder="Contoh: 0812xxxxxxxx" class="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-orange">
+                </div>
+
+                <button type="submit" class="w-full flex items-center justify-center gap-2 bg-brand-orange hover:bg-brand-orangeHover text-white font-bold text-sm py-3 rounded-xl shadow-md transition">
+                    <i class="fa-brands fa-whatsapp text-base"></i>
+                    Kirim ke WhatsApp
+                </button>
+            </form>
+
+            <!-- Pesan Sukses Inline -->
+            <div id="order-success" class="hidden text-center py-6">
+                <div class="w-14 h-14 rounded-full bg-green-100 text-green-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h4 class="font-display font-bold text-lg text-neutral-900">Terima Kasih!</h4>
+                <p class="text-sm text-neutral-600 mt-1">
+                    Pesan Anda siap dikirim ke WhatsApp DigiWork (<strong>0878-7822-4307</strong>).
+                </p>
+                <a id="wa-direct-link" href="https://wa.me/6287878224307" target="_blank" rel="noopener noreferrer" class="mt-4 inline-flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white text-sm font-bold px-6 py-2.5 rounded-full transition">
+                    <i class="fa-brands fa-whatsapp text-base"></i> Buka WhatsApp
+                </a>
+                <button onclick="closeContactModal()" class="mt-3 block mx-auto text-xs font-semibold text-neutral-500 hover:text-neutral-800 transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // Nomor WhatsApp tujuan DigiWork
+        const WHATSAPP_NUMBER = '6287878224307';
+
+        // Referensi elemen DOM
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        const contactModal = document.getElementById('contact-modal');
+        const orderForm = document.getElementById('order-form');
+        const orderSuccess = document.getElementById('order-success');
+        const modalPackage = document.getElementById('modal-package');
+        const modalSchedule = document.getElementById('modal-schedule');
+        const scheduleButtons = document.querySelectorAll('.schedule-btn');
+
+        // State jadwal tayang aktif
+        let selectedSchedule = 'Morning (07.00 - 12.00 - 19.00 WIB)';
+
+        // Toggle menu mobile
+        if (mobileMenuBtn && mobileMenu) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+            mobileMenu.querySelectorAll('a').forEach(link => {
+                link.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+            });
+        }
+
+        // Logika pemilihan waktu tayang
+        scheduleButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                scheduleButtons.forEach(b => {
+                    b.classList.remove('border-2', 'border-brand-orange', 'active-schedule');
+                    b.classList.add('border', 'border-white/15');
+                });
+                btn.classList.remove('border', 'border-white/15');
+                btn.classList.add('border-2', 'border-brand-orange', 'active-schedule');
+                selectedSchedule = btn.getAttribute('data-schedule');
+            });
+        });
+
+        // Fungsi membuka modal pemesanan
+        function openContactModal(packageName) {
+            if (!contactModal) return;
+            if (orderForm) orderForm.classList.remove('hidden');
+            if (orderSuccess) orderSuccess.classList.add('hidden');
+            if (modalSchedule) modalSchedule.value = selectedSchedule;
+            if (modalPackage && packageName) {
+                const match = Array.from(modalPackage.options).find(opt => opt.value === packageName);
+                if (match) {
+                    modalPackage.value = packageName;
+                }
+            }
+            contactModal.classList.remove('hidden');
+            contactModal.classList.add('flex');
+        }
+
+        // Fungsi menutup modal pemesanan
+        function closeContactModal() {
+            if (!contactModal) return;
+            contactModal.classList.add('hidden');
+            contactModal.classList.remove('flex');
+        }
+
+        // Tutup modal saat klik area luar
+        if (contactModal) {
+            contactModal.addEventListener('click', (e) => {
+                if (e.target === contactModal) {
+                    closeContactModal();
+                }
+            });
+        }
+
+        // Submit form tanpa alert() dan arahkan ke WhatsApp
+        if (orderForm) {
+            orderForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const pkg = document.getElementById('modal-package').value;
+                const sched = document.getElementById('modal-schedule').value;
+                const name = document.getElementById('modal-name').value;
+                const phone = document.getElementById('modal-phone').value;
+
+                const message = `Halo DigiWork! Saya ingin konsultasi/memesan:\n\n• *Paket:* ${pkg}\n• *Jadwal Tayang:* ${sched}\n• *Nama/Bisnis:* ${name}\n• *No. WA:* ${phone}`;
+                const waUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+
+                const waDirectLink = document.getElementById('wa-direct-link');
+                if (waDirectLink) {
+                    waDirectLink.href = waUrl;
+                }
+                window.open(waUrl, '_blank', 'noopener,noreferrer');
+
+                orderForm.classList.add('hidden');
+                if (orderSuccess) {
+                    orderSuccess.classList.remove('hidden');
+                }
+            });
+        }
+    </script>
+</body>
+</html>
