@@ -198,6 +198,7 @@ interface Participant {
   notes: string;
   verificationStatus: 'VERIFIED' | 'NEEDS_VERIFICATION';
   verificationNotes: string[];
+  leaveMonths?: string[];
   changeHistory: FieldChangeLog[];
   syncStatus: 'SYNCED' | 'PENDING';
   createdAt: string;
@@ -1791,6 +1792,9 @@ function getPaidParticipantIdsForPeriod(
 
   const feeMap = new Map<string, number>();
   for (const p of participants) {
+    if (p.leaveMonths?.includes(period)) {
+      paidIds.add(p.id);
+    }
     if (p.monthlyFee && p.monthlyFee > 0) {
       feeMap.set(p.id, p.monthlyFee);
     }
@@ -3577,14 +3581,17 @@ function PaymentsAdministrationPage({
   participants,
   transactions,
   onCreateTransaction,
+  onUpdateParticipant,
 }: {
   participants: Participant[];
   transactions: TransactionRecord[];
   onCreateTransaction: (trx: TransactionRecord) => void;
+  onUpdateParticipant?: (updated: Participant) => void;
 }) {
   const auth = useContext(AuthContext)!;
   const [paymentCategory, setPaymentCategory] = useState<'SPP' | 'TAMBAHAN' | 'NON_ATLET'>('SPP');
   const [selectedParticipantId, setSelectedParticipantId] = useState('');
+  const [athleteSearch, setAthleteSearch] = useState('');
   const [externalPayerName, setExternalPayerName] = useState('');
   const [period, setPeriod] = useState('2026-11');
   const [amountPaid, setAmountPaid] = useState('');
@@ -3601,6 +3608,39 @@ function PaymentsAdministrationPage({
     () => participants.find((p) => p.id === selectedParticipantId) || null,
     [participants, selectedParticipantId]
   );
+
+  const filteredAthletes = useMemo(() => {
+    const q = athleteSearch.trim().toLowerCase();
+    return participants.filter((p) => {
+      if (p.status === 'ARCHIVED') return false;
+      if (!q) return true;
+      return (
+        p.fullName.toLowerCase().includes(q) ||
+        (p.alias && p.alias.toLowerCase().includes(q)) ||
+        p.memberCode.toLowerCase().includes(q)
+      );
+    });
+  }, [participants, athleteSearch]);
+
+  const handleToggleLeaveMonth = (targetPeriod: string) => {
+    if (!selectedAthlete || !onUpdateParticipant) return;
+    const currentLeaves = selectedAthlete.leaveMonths || [];
+    const isOnLeave = currentLeaves.includes(targetPeriod);
+    const nextLeaves = isOnLeave
+      ? currentLeaves.filter((m) => m !== targetPeriod)
+      : [...currentLeaves, targetPeriod].sort();
+    onUpdateParticipant({
+      ...selectedAthlete,
+      leaveMonths: nextLeaves,
+      updatedAt: new Date().toISOString(),
+    });
+    setFeedback({
+      type: 'ok',
+      text: isOnLeave
+        ? `Status cuti ${selectedAthlete.fullName} untuk periode ${targetPeriod} dibatalkan.`
+        : `Atlet ${selectedAthlete.fullName} ditandai CUTI untuk periode ${targetPeriod} (tidak ditagih SPP bulan ini).`,
+    });
+  };
 
   // Otomatis isi nominal berdasarkan tarif atlet terpilih & mode pembayaran
   useEffect(() => {
@@ -3849,44 +3889,97 @@ function PaymentsAdministrationPage({
               </p>
             </div>
           ) : (
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">Pilih Peserta / Atlet *</label>
+            <div className="space-y-2">
+              <label className="block font-semibold text-slate-700">Pilih Peserta / Atlet *</label>
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={athleteSearch}
+                  onChange={(e) => setAthleteSearch(e.target.value)}
+                  placeholder="Cari nama atlet / panggilan / kode..."
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl border border-slate-300 text-xs bg-white"
+                />
+              </div>
               <select
                 required
                 value={selectedParticipantId}
                 onChange={(e) => setSelectedParticipantId(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
               >
-                <option value="">-- Pilih Nama Atlet dari Database --</option>
-                {participants
-                  .filter((p) => p.status !== 'ARCHIVED')
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.fullName} {p.alias ? `(${p.alias})` : ''} — [{p.programGroup} | {STATUS_BADGE_MAP[p.status].label}]
-                    </option>
-                  ))}
+                <option value="">
+                  -- Pilih Nama Atlet ({filteredAthletes.length} ditemukan) --
+                </option>
+                {filteredAthletes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.fullName} {p.alias ? `(${p.alias})` : ''} — [{p.programGroup} | {STATUS_BADGE_MAP[p.status].label}]
+                  </option>
+                ))}
               </select>
             </div>
           )}
 
           {paymentCategory !== 'NON_ATLET' && selectedAthlete && (
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="font-bold text-slate-900">{selectedAthlete.fullName}</div>
-                <div className="text-slate-500">
-                  Kode: {selectedAthlete.memberCode} • Status: {STATUS_BADGE_MAP[selectedAthlete.status].label}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="font-bold text-slate-900">{selectedAthlete.fullName}</div>
+                  <div className="text-slate-500">
+                    Kode: {selectedAthlete.memberCode} • Status: {STATUS_BADGE_MAP[selectedAthlete.status].label}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-slate-500">Tarif Standar Bulanan</div>
+                  <div className="font-bold text-blue-900 text-sm">
+                    {selectedAthlete.scholarshipType === 'BEASISWA'
+                      ? 'BEASISWA (Gratis)'
+                      : selectedAthlete.monthlyFee
+                      ? formatRupiah(selectedAthlete.monthlyFee)
+                      : 'Belum ditentukan'}
+                  </div>
                 </div>
               </div>
-              <div className="text-right">
-                <div className="text-slate-500">Tarif Standar Bulanan</div>
-                <div className="font-bold text-blue-900 text-sm">
-                  {selectedAthlete.scholarshipType === 'BEASISWA'
-                    ? 'BEASISWA (Gratis)'
-                    : selectedAthlete.monthlyFee
-                    ? formatRupiah(selectedAthlete.monthlyFee)
-                    : 'Belum ditentukan'}
+
+              {onUpdateParticipant && (
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-semibold text-slate-600">Riwayat Cuti:</span>
+                    {!selectedAthlete.leaveMonths || selectedAthlete.leaveMonths.length === 0 ? (
+                      <span className="text-[11px] text-slate-400">Belum ada bulan cuti</span>
+                    ) : (
+                      selectedAthlete.leaveMonths.map((m) => (
+                        <span
+                          key={m}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-semibold"
+                        >
+                          {m}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleLeaveMonth(m)}
+                            title={`Hapus cuti ${m}`}
+                            className="hover:text-red-600 font-bold"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleLeaveMonth(period)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors ${
+                      selectedAthlete.leaveMonths?.includes(period)
+                        ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
+                        : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {selectedAthlete.leaveMonths?.includes(period)
+                      ? `✓ Sedang Cuti (${period}) — Batalkan`
+                      : `Tandai Cuti (${period})`}
+                  </button>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
@@ -5862,6 +5955,7 @@ function App() {
                     participants={participants}
                     transactions={transactions}
                     onCreateTransaction={handleCreateTransaction}
+                    onUpdateParticipant={handleUpdateParticipant}
                   />
                 )}
 
