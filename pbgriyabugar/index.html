@@ -216,6 +216,9 @@ interface TransactionRecord {
   paymentDate: string; // YYYY-MM-DD atau catatan tanggal asli PDF
   rawDateLabel?: string;
   status: 'PAID' | 'PARTIAL' | 'UNPAID' | 'CANCELLED';
+  paymentCategory?: 'SPP' | 'TAMBAHAN' | 'NON_ATLET';
+  discountAmount?: number;
+  discountReason?: string;
   notes: string;
   correctionReason?: string;
   syncStatus: 'SYNCED' | 'PENDING';
@@ -1774,7 +1777,7 @@ function getPaidParticipantIdsForPeriod(
     { totalPaid: number; maxDue: number; hasExplicitPaid: boolean }
   >();
   for (const t of transactions) {
-    if (t.status === 'CANCELLED' || t.period !== period) continue;
+    if (t.status === 'CANCELLED' || t.period !== period || (t.paymentCategory && t.paymentCategory !== 'SPP')) continue;
     const prev = paidByParticipant.get(t.participantId) || {
       totalPaid: 0,
       maxDue: 0,
@@ -3580,9 +3583,15 @@ function PaymentsAdministrationPage({
   onCreateTransaction: (trx: TransactionRecord) => void;
 }) {
   const auth = useContext(AuthContext)!;
+  const [paymentCategory, setPaymentCategory] = useState<'SPP' | 'TAMBAHAN' | 'NON_ATLET'>('SPP');
   const [selectedParticipantId, setSelectedParticipantId] = useState('');
+  const [externalPayerName, setExternalPayerName] = useState('');
   const [period, setPeriod] = useState('2026-11');
   const [amountPaid, setAmountPaid] = useState('');
+  const [hasDiscount, setHasDiscount] = useState(false);
+  const [normalFeeInput, setNormalFeeInput] = useState('');
+  const [discountAmountInput, setDiscountAmountInput] = useState('');
+  const [discountReason, setDiscountReason] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<'TUNAI' | 'TRANSFER'>('TRANSFER');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState('');
@@ -3593,78 +3602,148 @@ function PaymentsAdministrationPage({
     [participants, selectedParticipantId]
   );
 
-  // Otomatis isi nominal berdasarkan tarif atlet terpilih
+  // Otomatis isi nominal berdasarkan tarif atlet terpilih & mode pembayaran
   useEffect(() => {
-    if (selectedAthlete && selectedAthlete.monthlyFee && selectedAthlete.monthlyFee > 0) {
-      setAmountPaid(String(selectedAthlete.monthlyFee));
+    if (paymentCategory === 'SPP' && selectedAthlete && selectedAthlete.monthlyFee && selectedAthlete.monthlyFee > 0) {
+      setNormalFeeInput(String(selectedAthlete.monthlyFee));
+      if (!hasDiscount) {
+        setAmountPaid(String(selectedAthlete.monthlyFee));
+      }
+    } else if (paymentCategory !== 'SPP') {
+      setHasDiscount(false);
+      setDiscountAmountInput('');
+      setDiscountReason('');
+      setAmountPaid('');
     } else {
+      setNormalFeeInput('');
       setAmountPaid('');
     }
-  }, [selectedAthlete]);
+  }, [selectedAthlete, paymentCategory]);
+
+  const computedFinalDue = useMemo(() => {
+    const normal = Number(normalFeeInput) || 0;
+    const disc = Number(discountAmountInput) || 0;
+    return Math.max(0, normal - disc);
+  }, [normalFeeInput, discountAmountInput]);
+
+  useEffect(() => {
+    if (paymentCategory === 'SPP' && hasDiscount) {
+      setAmountPaid(String(computedFinalDue));
+    }
+  }, [paymentCategory, hasDiscount, computedFinalDue]);
 
   const athleteHistory = useMemo(() => {
+    if (paymentCategory === 'NON_ATLET') {
+      return transactions.filter((t) => t.paymentCategory === 'NON_ATLET');
+    }
     if (!selectedParticipantId) return [];
     return transactions.filter((t) => t.participantId === selectedParticipantId);
-  }, [transactions, selectedParticipantId]);
+  }, [transactions, selectedParticipantId, paymentCategory]);
 
   const handleRecordPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
 
-    if (!selectedAthlete) {
+    if (paymentCategory === 'NON_ATLET') {
+      if (!externalPayerName.trim()) {
+        setFeedback({ type: 'err', text: 'Silakan isi nama pembayar / peserta eksternal.' });
+        return;
+      }
+    } else if (!selectedAthlete) {
       setFeedback({ type: 'err', text: 'Silakan pilih peserta terlebih dahulu.' });
       return;
     }
+
     const nominal = Number(amountPaid);
     if (isNaN(nominal) || nominal <= 0) {
       setFeedback({ type: 'err', text: 'Nominal pembayaran harus lebih besar dari Rp 0.' });
       return;
     }
 
-    // Cek apakah sudah lunas (baik 1 transaksi PAID maupun akumulasi cicilan PARTIAL)
-    const existingPeriodValid = transactions.filter(
-      (t) =>
-        t.participantId === selectedAthlete.id &&
-        t.period === period &&
-        t.status !== 'CANCELLED'
-    );
-    const alreadyPaidAmount = existingPeriodValid.reduce((sum, t) => sum + t.amountPaid, 0);
-    const expectedDue =
-      selectedAthlete.monthlyFee && selectedAthlete.monthlyFee > 0
-        ? selectedAthlete.monthlyFee
-        : nominal;
+    let expectedDue = nominal;
+    let discountVal = 0;
 
-    const isAlreadySettled =
-      existingPeriodValid.some((t) => t.status === 'PAID') ||
-      (selectedAthlete.monthlyFee &&
-        selectedAthlete.monthlyFee > 0 &&
-        alreadyPaidAmount >= selectedAthlete.monthlyFee);
+    if (paymentCategory === 'SPP' && selectedAthlete) {
+      // Cek apakah sudah lunas SPP (baik 1 transaksi PAID maupun akumulasi cicilan PARTIAL)
+      const existingPeriodValid = transactions.filter(
+        (t) =>
+          t.participantId === selectedAthlete.id &&
+          t.period === period &&
+          t.status !== 'CANCELLED' &&
+          (!t.paymentCategory || t.paymentCategory === 'SPP')
+      );
+      const alreadyPaidAmount = existingPeriodValid.reduce((sum, t) => sum + t.amountPaid, 0);
 
-    if (isAlreadySettled) {
-      setFeedback({
-        type: 'err',
-        text: `Atlet ${selectedAthlete.fullName} sudah tercatat LUNAS untuk periode ${period}. Gunakan fitur koreksi di Riwayat Transaksi jika ingin mengubah.`,
-      });
-      return;
+      if (hasDiscount) {
+        const normalFee = Number(normalFeeInput);
+        discountVal = Number(discountAmountInput);
+        if (isNaN(normalFee) || normalFee <= 0) {
+          setFeedback({ type: 'err', text: 'Nominal SPP normal harus lebih besar dari Rp 0.' });
+          return;
+        }
+        if (isNaN(discountVal) || discountVal <= 0 || discountVal >= normalFee) {
+          setFeedback({ type: 'err', text: 'Nominal pengurangan harus lebih dari Rp 0 dan lebih kecil dari SPP normal.' });
+          return;
+        }
+        if (!discountReason.trim()) {
+          setFeedback({ type: 'err', text: 'Silakan isi alasan / keterangan pengurangan SPP.' });
+          return;
+        }
+        expectedDue = Math.max(0, normalFee - discountVal);
+      } else {
+        expectedDue =
+          selectedAthlete.monthlyFee && selectedAthlete.monthlyFee > 0
+            ? selectedAthlete.monthlyFee
+            : nominal;
+      }
+
+      const isAlreadySettled =
+        existingPeriodValid.some((t) => t.status === 'PAID') ||
+        (expectedDue > 0 && alreadyPaidAmount >= expectedDue);
+
+      if (isAlreadySettled) {
+        setFeedback({
+          type: 'err',
+          text: `Atlet ${selectedAthlete.fullName} sudah tercatat LUNAS SPP untuk periode ${period}. Gunakan fitur koreksi di Riwayat Transaksi jika ingin mengubah.`,
+        });
+        return;
+      }
+
+      const totalPaidAfterThis = alreadyPaidAmount + nominal;
+      var computedStatus: 'PAID' | 'PARTIAL' = totalPaidAfterThis >= expectedDue ? 'PAID' : 'PARTIAL';
+    } else {
+      var computedStatus: 'PAID' | 'PARTIAL' = 'PAID';
     }
 
-    const totalPaidAfterThis = alreadyPaidAmount + nominal;
-    const status: 'PAID' | 'PARTIAL' = totalPaidAfterThis >= expectedDue ? 'PAID' : 'PARTIAL';
     const seq = transactions.length + 1;
     const trxNumber = `TRX-${period.replace('-', '')}-${String(seq).padStart(4, '0')}`;
+    const payerLabel =
+      paymentCategory === 'NON_ATLET' ? externalPayerName.trim() : selectedAthlete!.fullName;
+    const defaultNote =
+      paymentCategory === 'NON_ATLET'
+        ? `Pembayaran non-atlet (${period})`
+        : paymentCategory === 'TAMBAHAN'
+        ? `Biaya tambahan di luar SPP (${period})`
+        : hasDiscount
+        ? `Pembayaran iuran ${period} (Pengurangan SPP: ${discountReason.trim()})`
+        : `Pembayaran iuran ${period}`;
 
     const newTrx: TransactionRecord = {
       id: 'trx-' + Date.now(),
       transactionNumber: trxNumber,
-      participantId: selectedAthlete.id,
-      participantNameSnapshot: selectedAthlete.fullName,
+      participantId: paymentCategory === 'NON_ATLET' ? 'EXTERNAL-' + Date.now() : selectedAthlete!.id,
+      participantNameSnapshot: payerLabel,
       period,
       amountDue: expectedDue,
       amountPaid: nominal,
       paymentMethod,
       paymentDate,
-      status,
-      notes: notes.trim() || `Pembayaran iuran ${period}`,
+      status: computedStatus,
+      paymentCategory,
+      ...(hasDiscount && discountVal > 0
+        ? { discountAmount: discountVal, discountReason: discountReason.trim() }
+        : {}),
+      notes: notes.trim() || defaultNote,
       syncStatus: 'PENDING',
       createdAt: new Date().toISOString(),
       createdBy: auth.currentUser?.displayName || 'Admin',
@@ -3673,18 +3752,73 @@ function PaymentsAdministrationPage({
     onCreateTransaction(newTrx);
     setFeedback({
       type: 'ok',
-      text: `Pembayaran ${formatRupiah(nominal)} untuk ${selectedAthlete.fullName} (${trxNumber}) berhasil disimpan!`,
+      text: `Pembayaran ${formatRupiah(nominal)} untuk ${payerLabel} (${trxNumber}) berhasil disimpan!`,
     });
     setNotes('');
+    if (paymentCategory === 'NON_ATLET') {
+      setExternalPayerName('');
+      setAmountPaid('');
+    }
+    if (hasDiscount) {
+      setHasDiscount(false);
+      setDiscountAmountInput('');
+      setDiscountReason('');
+    }
   };
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
-        <h2 className="text-lg font-bold text-slate-900">Input Pembayaran Iuran Peserta</h2>
+        <h2 className="text-lg font-bold text-slate-900">Input Pembayaran & Administrasi</h2>
         <p className="text-xs text-slate-500 mt-1">
-          Catat penerimaan iuran Tunai atau Transfer. Saldo dan laporan bulanan akan otomatis diperbarui.
+          Catat penerimaan SPP bulanan, biaya tambahan atlet (misal asrama), atau pembayaran di luar data atlet.
         </p>
+
+        {/* Pilihan Kategori Pembayaran */}
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-slate-100 rounded-xl text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => {
+              setPaymentCategory('SPP');
+              setFeedback(null);
+            }}
+            className={`py-2 px-3 rounded-lg transition-all ${
+              paymentCategory === 'SPP'
+                ? 'bg-white text-blue-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            SPP Bulanan Atlet
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPaymentCategory('TAMBAHAN');
+              setFeedback(null);
+            }}
+            className={`py-2 px-3 rounded-lg transition-all ${
+              paymentCategory === 'TAMBAHAN'
+                ? 'bg-white text-amber-800 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Biaya Tambahan Atlet
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPaymentCategory('NON_ATLET');
+              setFeedback(null);
+            }}
+            className={`py-2 px-3 rounded-lg transition-all ${
+              paymentCategory === 'NON_ATLET'
+                ? 'bg-white text-cyan-800 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Pembayaran Non-Atlet
+          </button>
+        </div>
 
         {feedback && (
           <div
@@ -3699,26 +3833,43 @@ function PaymentsAdministrationPage({
         )}
 
         <form onSubmit={handleRecordPayment} className="mt-5 space-y-4 text-xs">
-          <div>
-            <label className="block font-semibold text-slate-700 mb-1">Pilih Peserta / Atlet *</label>
-            <select
-              required
-              value={selectedParticipantId}
-              onChange={(e) => setSelectedParticipantId(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
-            >
-              <option value="">-- Pilih Nama Atlet dari Database --</option>
-              {participants
-                .filter((p) => p.status !== 'ARCHIVED')
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullName} {p.alias ? `(${p.alias})` : ''} — [{p.programGroup} | {STATUS_BADGE_MAP[p.status].label}]
-                  </option>
-                ))}
-            </select>
-          </div>
+          {paymentCategory === 'NON_ATLET' ? (
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Nama Pembayar / Peserta Eksternal *</label>
+              <input
+                type="text"
+                required
+                value={externalPayerName}
+                onChange={(e) => setExternalPayerName(e.target.value)}
+                placeholder="Contoh: Atlet Magang Singapura - Marcus"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Data ini tidak akan dimasukkan ke database utama atlet, namun tetap tercatat di riwayat transaksi.
+              </p>
+            </div>
+          ) : (
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Pilih Peserta / Atlet *</label>
+              <select
+                required
+                value={selectedParticipantId}
+                onChange={(e) => setSelectedParticipantId(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+              >
+                <option value="">-- Pilih Nama Atlet dari Database --</option>
+                {participants
+                  .filter((p) => p.status !== 'ARCHIVED')
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.fullName} {p.alias ? `(${p.alias})` : ''} — [{p.programGroup} | {STATUS_BADGE_MAP[p.status].label}]
+                    </option>
+                  ))}
+              </select>
+            </div>
+          )}
 
-          {selectedAthlete && (
+          {paymentCategory !== 'NON_ATLET' && selectedAthlete && (
             <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-bold text-slate-900">{selectedAthlete.fullName}</div>
@@ -3736,6 +3887,82 @@ function PaymentsAdministrationPage({
                     : 'Belum ditentukan'}
                 </div>
               </div>
+            </div>
+          )}
+
+          {paymentCategory === 'SPP' && (
+            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+              <label className="flex items-center gap-2 cursor-pointer font-semibold text-slate-800">
+                <input
+                  type="checkbox"
+                  checked={hasDiscount}
+                  onChange={(e) => setHasDiscount(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-blue-600"
+                />
+                <span>Berikan Pengurangan / Keringanan SPP</span>
+              </label>
+
+              {hasDiscount && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Nominal SPP Normal (Rp) *</label>
+                    <input
+                      type="number"
+                      required={hasDiscount}
+                      min={1}
+                      value={normalFeeInput}
+                      onChange={(e) => setNormalFeeInput(e.target.value)}
+                      placeholder="1500000"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Nominal Pengurangan (Rp) *</label>
+                    <input
+                      type="number"
+                      required={hasDiscount}
+                      min={1}
+                      value={discountAmountInput}
+                      onChange={(e) => setDiscountAmountInput(e.target.value)}
+                      placeholder="500000"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-rose-700 font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-slate-700 mb-1">Jumlah Akhir Dibayar</label>
+                    <div className="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs">
+                      {formatRupiah(computedFinalDue)}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-3 space-y-1.5">
+                    <label className="block font-semibold text-slate-700">Alasan / Keterangan Pengurangan *</label>
+                    <input
+                      type="text"
+                      required={hasDiscount}
+                      value={discountReason}
+                      onChange={(e) => setDiscountReason(e.target.value)}
+                      placeholder="Contoh: Hanya mengikuti latihan setengah bulan / kebijakan manajemen"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white"
+                    />
+                    <div className="flex flex-wrap gap-1.5">
+                      {[
+                        'Latihan setengah bulan',
+                        'Kebijakan manajemen',
+                        'Kesepakatan khusus',
+                      ].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setDiscountReason(preset)}
+                          className="px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[11px] text-slate-600 hover:bg-slate-100"
+                        >
+                          + {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -3817,36 +4044,61 @@ function PaymentsAdministrationPage({
 
       {/* Panel Riwayat Pembayaran Peserta Terpilih */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-        <h3 className="text-sm font-bold text-slate-900 mb-2">Kartu Riwayat Iuran Peserta</h3>
-        {!selectedAthlete ? (
+        <h3 className="text-sm font-bold text-slate-900 mb-2">
+          {paymentCategory === 'NON_ATLET' ? 'Riwayat Pembayaran Non-Atlet' : 'Kartu Riwayat Iuran Peserta'}
+        </h3>
+        {paymentCategory !== 'NON_ATLET' && !selectedAthlete ? (
           <p className="text-xs text-slate-500 py-8 text-center">
             Pilih nama atlet di formulir sebelah kiri untuk melihat riwayat pembayaran bulanannya.
           </p>
         ) : (
           <div className="space-y-3">
             <div className="p-3 rounded-xl bg-blue-50 border border-blue-100 text-xs">
-              <div className="font-bold text-blue-950">{selectedAthlete.fullName}</div>
+              <div className="font-bold text-blue-950">
+                {paymentCategory === 'NON_ATLET' ? 'Pembayaran Eksternal / Non-Atlet' : selectedAthlete!.fullName}
+              </div>
               <div className="text-blue-800 mt-0.5">
                 Total Transaksi: {athleteHistory.filter((t) => t.status !== 'CANCELLED').length} kali
               </div>
             </div>
             <div className="divide-y divide-slate-100 max-h-96 overflow-y-auto">
-              {athleteHistory.map((t) => (
-                <div key={t.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-bold text-slate-800">{t.period}</div>
-                    <div className="text-[10px] text-slate-400">
-                      {t.paymentDate} • {t.paymentMethod}
+              {athleteHistory.length === 0 ? (
+                <p className="text-xs text-slate-400 py-6 text-center">Belum ada riwayat transaksi.</p>
+              ) : (
+                athleteHistory.map((t) => (
+                  <div key={t.id} className="py-2.5 flex items-start justify-between gap-2 text-xs">
+                    <div>
+                      <div className="font-bold text-slate-800 flex flex-wrap items-center gap-1.5">
+                        <span>{paymentCategory === 'NON_ATLET' ? t.participantNameSnapshot : t.period}</span>
+                        {t.paymentCategory === 'TAMBAHAN' && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">
+                            Tambahan
+                          </span>
+                        )}
+                        {t.paymentCategory === 'NON_ATLET' && (
+                          <span className="px-1.5 py-0.5 rounded bg-cyan-100 text-cyan-800 text-[10px] font-semibold">
+                            Non-Atlet
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        {t.paymentDate} • {t.paymentMethod}
+                      </div>
+                      {t.discountAmount && t.discountAmount > 0 ? (
+                        <div className="text-[10px] text-rose-600 mt-0.5">
+                          Potongan {formatRupiah(t.discountAmount)} ({t.discountReason})
+                        </div>
+                      ) : null}
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className={`font-bold ${t.status === 'CANCELLED' ? 'line-through text-red-500' : 'text-emerald-700'}`}>
+                        {formatRupiah(t.amountPaid)}
+                      </div>
+                      <div className="text-[10px] text-slate-500">{t.status}</div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className={`font-bold ${t.status === 'CANCELLED' ? 'line-through text-red-500' : 'text-emerald-700'}`}>
-                      {formatRupiah(t.amountPaid)}
-                    </div>
-                    <div className="text-[10px] text-slate-500">{t.status}</div>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         )}
