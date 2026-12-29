@@ -1,0 +1,3031 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DIGIWORK — The Neural Digital Universe</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #040609;
+      --bg-charcoal: #0c1017;
+      --bg-graphite: #141a24;
+      --accent-blue: #3b82f6;
+      --accent-cyan: #06b6d4;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: #f1f5f9;
+      font-family: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      background: radial-gradient(circle at 50% 45%, #0d1526 0%, #05080e 60%, #020305 100%);
+    }
+
+    canvas {
+      display: block;
+      outline: none;
+    }
+
+    .glass-panel {
+      background: rgba(9, 13, 21, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .glass-subtle {
+      background: rgba(12, 16, 23, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .scanline-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: repeating-linear-gradient(to bottom,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 3px);
+      opacity: 0.45;
+    }
+
+    .vignette-overlay {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(circle at center, transparent 48%, rgba(2, 4, 8, 0.78) 100%);
+    }
+
+    .neural-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    .neural-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    .neural-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.28);
+      border-radius: 9999px;
+    }
+
+    .neural-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(59, 130, 246, 0.6);
+    }
+
+    @keyframes pulse-ring {
+      0% {
+        transform: scale(0.92);
+        opacity: 0.7;
+      }
+
+      50% {
+        transform: scale(1.06);
+        opacity: 0.25;
+      }
+
+      100% {
+        transform: scale(0.92);
+        opacity: 0.7;
+      }
+    }
+
+    .pulse-ring {
+      animation: pulse-ring 3.6s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: -200% 0;
+      }
+
+      100% {
+        background-position: 200% 0;
+      }
+    }
+
+    .text-shimmer {
+      background: linear-gradient(90deg, #e2e8f0 0%, #ffffff 35%, #60a5fa 50%, #f59e0b 65%, #e2e8f0 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 7s linear infinite;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    #hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 40;
+      transform: translate(-50%, -135%);
+      transition: opacity 0.14s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%);
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      box-shadow: 0 0 24px rgba(59, 130, 246, 0.32);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 0 32px rgba(6, 182, 212, 0.45);
+    }
+
+    .world-pill-active {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+  </style>
+</head>
+
+<body class="bg-[#040609] text-slate-100 select-none">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container" aria-label="DigiWork 3D Neural Digital Universe"></div>
+  <div class="scanline-overlay"></div>
+  <div class="vignette-overlay"></div>
+
+  <!-- 3D Hover Tooltip -->
+  <div id="hover-tooltip" class="hidden opacity-0 glass-panel px-3 py-1.5 rounded-lg text-xs whitespace-nowrap">
+    <div id="hover-tooltip-title" class="font-semibold text-white"></div>
+    <div id="hover-tooltip-sub" class="text-[10px] text-slate-300 tracking-wide uppercase"></div>
+  </div>
+
+  <!-- 2D Fallback Mode Overlay -->
+  <div id="fallback-2d"
+    class="hidden fixed inset-0 z-20 overflow-y-auto neural-scroll bg-[#05080f] pt-20 pb-28 px-4 sm:px-8">
+    <div class="max-w-6xl mx-auto">
+      <div class="glass-panel rounded-2xl p-6 sm:p-8 mb-8 border border-slate-700/50">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] uppercase tracking-[0.28em] text-amber-400 font-semibold mb-2">2D Accessible Universe
+              Mode</p>
+            <h1 id="fb-brand-title" class="text-3xl sm:text-4xl font-bold tracking-tight text-white">DIGIWORK</h1>
+            <p id="fb-brand-tagline" class="text-slate-300 mt-1">Where Creativity Meets Intelligence.</p>
+          </div>
+          <button id="btn-switch-3d"
+            class="px-4 py-2 rounded-lg text-xs font-semibold uppercase tracking-wider btn-primary text-white flex items-center gap-2">
+            <i data-lucide="box" class="w-4 h-4"></i> Enter 3D Mode
+          </button>
+        </div>
+      </div>
+
+      <div id="fb-worlds-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10"></div>
+
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-semibold tracking-wide text-white">Project Showcase</h2>
+        <select id="fb-filter-cat"
+          class="glass-subtle rounded-lg px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-blue-500">
+          <option value="all">All Worlds</option>
+        </select>
+      </div>
+      <div id="fb-projects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </div>
+  </div>
+
+  <!-- 01. CINEMATIC INTRO EXPERIENCE -->
+  <div id="intro-overlay"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center transition-opacity duration-700">
+    <div class="absolute inset-0 bg-[#040609]/65 backdrop-blur-[3px]"></div>
+    <div class="absolute top-4 right-4 z-20">
+      <select id="intro-lang-switcher" aria-label="Language"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-200 bg-transparent focus:outline-none cursor-pointer">
+        <option value="en" class="bg-slate-900 text-white">EN</option>
+        <option value="id" class="bg-slate-900 text-white">ID</option>
+        <option value="ja" class="bg-slate-900 text-white">JA</option>
+        <option value="zh" class="bg-slate-900 text-white">ZH</option>
+        <option value="ru" class="bg-slate-900 text-white">RU</option>
+      </select>
+    </div>
+    <div class="relative z-10 max-w-2xl flex flex-col items-center">
+      <div class="relative w-20 h-20 mb-7 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border border-blue-400/35 pulse-ring"></div>
+        <div class="absolute inset-2 rounded-full border border-amber-400/40 pulse-ring" style="animation-delay: -1.4s">
+        </div>
+        <div
+          class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 via-cyan-400 to-amber-400 flex items-center justify-center shadow-[0_0_30px_rgba(59,130,246,0.6)]">
+          <i data-lucide="brain-circuit" class="w-5 h-5 text-slate-950"></i>
+        </div>
+      </div>
+
+      <p class="text-[11px] sm:text-xs uppercase tracking-[0.42em] text-cyan-300/90 font-medium mb-3">
+        Enter The Digital Universe
+      </p>
+      <h1 id="intro-title" class="text-5xl sm:text-7xl font-black tracking-[0.14em] text-shimmer leading-none mb-4">
+        DIGIWORK
+      </h1>
+      <p id="intro-tagline" class="text-base sm:text-xl text-slate-200 font-light tracking-wide mb-2">
+        Where Creativity Meets Intelligence.
+      </p>
+      <p id="intro-sub" class="text-[11px] sm:text-xs uppercase tracking-[0.26em] text-slate-400 mb-9">
+        Design. Develop. Connect. Automate. Evolve.
+      </p>
+
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btn-explore"
+          class="btn-primary px-8 py-3.5 rounded-full text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-white transition-all active:scale-95 flex items-center gap-2.5">
+          <span>Explore DigiWork</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-intro-2d"
+          class="glass-subtle px-5 py-3.5 rounded-full text-xs font-semibold uppercase tracking-[0.16em] text-slate-300 hover:text-white hover:border-slate-400/50 transition-all">
+          2D Portfolio Mode
+        </button>
+      </div>
+
+      <!-- DigiWork Business & Direct Contact Card -->
+      <div
+        class="mt-7 w-full max-w-xl glass-subtle rounded-2xl p-4 sm:p-5 text-left border border-slate-700/50 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-200">
+          <div class="flex items-center gap-2"><span class="text-red-400">🎬</span> Content Creation & Video Editing
+          </div>
+          <div class="flex items-center gap-2"><span class="text-amber-400">🎨</span> Graphic Design & Motion Graphics
+          </div>
+          <div class="flex items-center gap-2"><span class="text-blue-400">💻</span> Web, Apps & Software Solutions
+          </div>
+          <div class="flex items-center gap-2"><span class="text-cyan-400">🤖</span> Forward Deployed Engineering (FDE)
+          </div>
+        </div>
+        <div class="pt-2.5 border-t border-slate-700/50 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-300">
+            <span class="text-slate-400">Contact Person:</span>
+            <strong class="text-white tracking-wide">087878224307</strong>
+          </div>
+          <a href="https://wa.me/6287878224307" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-300 text-xs font-semibold transition">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+            <span>Chat WhatsApp</span>
+          </a>
+        </div>
+        <div class="pt-2 border-t border-slate-700/40 flex flex-wrap items-center gap-2 text-[11px]">
+          <a href="https://digiwork.web.id/agensi/" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/30 text-blue-200 transition">
+            <i data-lucide="globe" class="w-3.5 h-3.5 text-blue-400"></i>
+            <span>Website</span>
+          </a>
+          <a href="https://tiktok.com/@digiwork7" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 transition">
+            <i data-lucide="clapperboard" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span>TikTok</span>
+          </a>
+          <a href="https://pin.it/JjSEgWmjZ" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 transition">
+            <i data-lucide="palette" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span>Creative Portfolio</span>
+          </a>
+          <a href="https://lynk.id/digiwork_inc" target="_blank" rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 transition">
+            <i data-lucide="link" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span>Lynk.id</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="mt-10 flex items-center gap-5 text-[10px] uppercase tracking-[0.2em] text-slate-400/80">
+        <span class="flex items-center gap-1.5"><kbd
+            class="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-600/50 text-slate-200">WASD</kbd>
+          Move</span>
+        <span class="flex items-center gap-1.5"><kbd
+            class="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-600/50 text-slate-200">Drag</kbd>
+          Rotate</span>
+        <span class="flex items-center gap-1.5"><kbd
+            class="px-1.5 py-0.5 rounded bg-slate-800/80 border border-slate-600/50 text-slate-200">ESC</kbd>
+          Menu</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HUD BAR -->
+  <header id="top-hud"
+    class="fixed top-0 left-0 right-0 z-30 px-3 sm:px-6 py-3 flex items-center justify-between pointer-events-none">
+    <!-- Left Identity -->
+    <div class="pointer-events-auto flex items-center gap-2.5">
+      <button id="btn-hud-core"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-3 py-2 flex items-center gap-2.5">
+        <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 to-amber-400 flex items-center justify-center">
+          <i data-lucide="cpu" class="w-3.5 h-3.5 text-slate-950"></i>
+        </span>
+        <span class="text-xs font-extrabold tracking-[0.22em] text-white hidden sm:inline">DIGIWORK</span>
+      </button>
+      <div
+        class="hidden md:flex items-center gap-2 glass-subtle rounded-xl px-3 py-2 text-[10px] uppercase tracking-[0.18em] text-slate-300">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="hud-location-label">Neural Core</span>
+      </div>
+    </div>
+
+    <!-- Right Controls -->
+    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-open-about"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-2.5 sm:px-3 py-2 text-[11px] font-medium text-slate-200 flex items-center gap-1.5"
+        title="About & Capabilities">
+        <i data-lucide="layers" class="w-3.5 h-3.5 text-cyan-400"></i>
+        <span class="hidden lg:inline">Capabilities</span>
+      </button>
+      <button id="btn-open-contact"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-2.5 sm:px-3 py-2 text-[11px] font-medium text-slate-200 flex items-center gap-1.5"
+        title="Contact DigiWork">
+        <i data-lucide="send" class="w-3.5 h-3.5 text-amber-400"></i>
+        <span class="hidden lg:inline">Contact</span>
+      </button>
+      <button id="btn-open-admin"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-2.5 sm:px-3 py-2 text-[11px] font-medium text-slate-200 flex items-center gap-1.5"
+        title="Admin CMS">
+        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-blue-400"></i>
+        <span class="hidden md:inline">Admin</span>
+      </button>
+      <button id="btn-audio-toggle"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl p-2 text-slate-300 hover:text-white"
+        title="Toggle Ambient Audio">
+        <i id="icon-audio" data-lucide="volume-x" class="w-4 h-4"></i>
+      </button>
+      <button id="btn-toggle-mode"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-2.5 py-2 text-[10px] font-bold uppercase tracking-wider text-slate-200"
+        title="Switch 3D / 2D Mode">
+        2D
+      </button>
+      <select id="lang-switcher" aria-label="Language"
+        class="glass-subtle hover:bg-slate-800/70 transition rounded-xl px-2 py-2 text-[11px] font-semibold text-slate-200 bg-transparent focus:outline-none cursor-pointer">
+        <option value="en" class="bg-slate-900 text-white">EN</option>
+        <option value="id" class="bg-slate-900 text-white">ID</option>
+        <option value="ja" class="bg-slate-900 text-white">JA</option>
+        <option value="zh" class="bg-slate-900 text-white">ZH</option>
+        <option value="ru" class="bg-slate-900 text-white">RU</option>
+      </select>
+      <button id="btn-open-menu" class="glass-subtle hover:bg-slate-800/70 transition rounded-xl p-2 text-slate-200"
+        title="Navigation Menu (ESC)">
+        <i data-lucide="menu" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- WORLD INSPECTOR SIDE PANEL (Slides in when visiting a world) -->
+  <aside id="world-panel"
+    class="fixed top-16 right-3 sm:right-5 bottom-20 w-[calc(100%-1.5rem)] sm:w-[340px] z-30 glass-panel rounded-2xl flex flex-col overflow-hidden transform translate-x-[120%] transition-transform duration-500 ease-out">
+    <div class="p-4 border-b border-slate-700/40 flex items-start justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span id="wp-dot" class="w-2 h-2 rounded-full"></span>
+          <span id="wp-code" class="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">WORLD 01</span>
+        </div>
+        <h2 id="wp-title" class="text-base font-bold text-white leading-tight">Creative Design Studio</h2>
+      </div>
+      <button id="btn-close-world-panel"
+        class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto neural-scroll p-4 space-y-4">
+      <p id="wp-desc" class="text-xs leading-relaxed text-slate-300"></p>
+
+      <div>
+        <h3 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400 mb-2">Core Capabilities</h3>
+        <div id="wp-tags" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">World Projects</h3>
+          <span id="wp-count" class="text-[10px] text-slate-500 font-mono">0</span>
+        </div>
+        <div id="wp-projects" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <div class="p-3 border-t border-slate-700/40 flex items-center justify-between gap-2 bg-slate-950/40">
+      <button id="btn-wp-prev"
+        class="px-2.5 py-1.5 rounded-lg glass-subtle text-[11px] text-slate-300 hover:text-white flex items-center gap-1">
+        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i> Prev
+      </button>
+      <button id="btn-wp-core"
+        class="px-3 py-1.5 rounded-lg text-[10px] uppercase tracking-wider font-semibold text-cyan-300 hover:bg-cyan-500/10 transition">
+        Neural Core
+      </button>
+      <button id="btn-wp-next"
+        class="px-2.5 py-1.5 rounded-lg glass-subtle text-[11px] text-slate-300 hover:text-white flex items-center gap-1">
+        Next <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- BOTTOM NAVIGATION DOCK -->
+  <nav id="bottom-dock"
+    class="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-1.5rem)] glass-panel rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar">
+    <!-- Populated dynamically -->
+  </nav>
+
+  <!-- NAVIGATION & COMMAND OVERLAY (ESC) -->
+  <div id="menu-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/80 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-4xl rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-700/40 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.28em] text-cyan-400 font-semibold">Direct Exploration</p>
+          <h2 class="text-lg font-bold text-white">Neural Network Directory</h2>
+        </div>
+        <button id="btn-close-menu" class="p-2 rounded-xl hover:bg-slate-800 text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto neural-scroll space-y-6">
+        <div id="menu-worlds-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-800/80">
+          <button data-nav-action="core"
+            class="glass-subtle hover:border-blue-400/50 rounded-xl p-3 text-left transition">
+            <i data-lucide="orbit" class="w-4 h-4 text-blue-400 mb-1.5"></i>
+            <div class="text-xs font-semibold text-white">Neural Core</div>
+            <div class="text-[10px] text-slate-400">Central Hub</div>
+          </button>
+          <button data-nav-action="gallery"
+            class="glass-subtle hover:border-cyan-400/50 rounded-xl p-3 text-left transition">
+            <i data-lucide="layout-grid" class="w-4 h-4 text-cyan-400 mb-1.5"></i>
+            <div class="text-xs font-semibold text-white">Project Gallery</div>
+            <div class="text-[10px] text-slate-400">All Works</div>
+          </button>
+          <button data-nav-action="about"
+            class="glass-subtle hover:border-amber-400/50 rounded-xl p-3 text-left transition">
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400 mb-1.5"></i>
+            <div class="text-xs font-semibold text-white">About DigiWork</div>
+            <div class="text-[10px] text-slate-400">10 Capabilities</div>
+          </button>
+          <button data-nav-action="contact"
+            class="glass-subtle hover:border-emerald-400/50 rounded-xl p-3 text-left transition">
+            <i data-lucide="mail" class="w-4 h-4 text-emerald-400 mb-1.5"></i>
+            <div class="text-xs font-semibold text-white">Contact</div>
+            <div class="text-[10px] text-slate-400">Start a Project</div>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-4 glass-subtle rounded-xl p-4 text-xs">
+          <div class="flex items-center gap-3">
+            <span class="text-slate-400 uppercase tracking-wider text-[10px] font-semibold">Audio Volume</span>
+            <input id="audio-volume-slider" type="range" min="0" max="1" step="0.05" value="0.3"
+              class="w-28 accent-cyan-400" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400 uppercase tracking-wider text-[10px] font-semibold">Render Quality</span>
+            <select id="quality-select"
+              class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
+              <option value="high">High (Desktop)</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="low">Performance</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT DETAIL MODAL -->
+  <div id="project-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-4xl rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-700/40 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span id="pm-badge"
+            class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30">Category</span>
+          <span id="pm-year" class="text-xs font-mono text-slate-400">2026</span>
+        </div>
+        <button id="btn-close-project" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-0 overflow-y-auto neural-scroll flex-1">
+        <div class="md:col-span-3 bg-slate-950/70 flex flex-col justify-center items-center p-4 sm:p-6 min-h-[240px]">
+          <img id="pm-image" src="" alt="Project Preview"
+            class="w-full max-h-[380px] object-contain rounded-xl border border-slate-800 shadow-2xl" />
+          <div id="pm-gallery-strip" class="flex items-center gap-2 mt-3 overflow-x-auto max-w-full pb-1"></div>
+        </div>
+        <div class="md:col-span-2 p-5 sm:p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-4">
+            <h2 id="pm-title" class="text-xl sm:text-2xl font-bold text-white leading-tight">Project Title</h2>
+            <p id="pm-desc" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            <div id="pm-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="space-y-2.5 pt-4 border-t border-slate-800">
+            <a id="pm-website-link" href="#" target="_blank" rel="noopener noreferrer"
+              class="hidden w-full btn-primary py-2.5 rounded-xl text-xs font-semibold text-white items-center justify-center gap-2">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Open Live Website
+            </a>
+            <a id="pm-video-link" href="#" target="_blank" rel="noopener noreferrer"
+              class="hidden w-full glass-subtle hover:bg-slate-800 py-2.5 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 items-center justify-center gap-2">
+              <i data-lucide="play-circle" class="w-3.5 h-3.5"></i> Watch Video Preview
+            </a>
+            <div class="flex items-center justify-between pt-2">
+              <button id="btn-pm-prev"
+                class="px-3 py-1.5 rounded-lg glass-subtle text-xs text-slate-300 hover:text-white flex items-center gap-1">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Previous
+              </button>
+              <button id="btn-pm-next"
+                class="px-3 py-1.5 rounded-lg glass-subtle text-xs text-slate-300 hover:text-white flex items-center gap-1">
+                Next <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL PROJECT GALLERY MODAL -->
+  <div id="gallery-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-6xl rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-700/40 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.26em] text-cyan-400 font-semibold">Portfolio Archive</p>
+          <h2 class="text-lg font-bold text-white">Interactive Project Gallery</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="gallery-search" type="text" placeholder="Search projects..."
+            class="bg-slate-900/90 border border-slate-700/70 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 w-40 sm:w-52" />
+          <select id="gallery-filter"
+            class="bg-slate-900/90 border border-slate-700/70 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none">
+            <option value="all">All Categories</option>
+          </select>
+          <button id="btn-close-gallery" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="gallery-grid"
+        class="p-6 overflow-y-auto neural-scroll grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ABOUT & CAPABILITIES MODAL -->
+  <div id="about-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-4xl rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-700/40 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.26em] text-amber-400 font-semibold">The Neural Core</p>
+          <h2 class="text-lg font-bold text-white">About DigiWork & Capabilities</h2>
+        </div>
+        <button id="btn-close-about" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-6 overflow-y-auto neural-scroll space-y-6">
+        <div class="glass-subtle rounded-2xl p-5 border-l-4 border-blue-500">
+          <p id="about-description" class="text-sm text-slate-200 leading-relaxed"></p>
+          <p class="text-xs uppercase tracking-[0.22em] text-cyan-300 mt-3 font-semibold" id="about-secondary-tagline">
+          </p>
+        </div>
+
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400 mb-3">Our 10 Integrated Capabilities
+          </h3>
+          <div id="capabilities-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT & PROJECT INQUIRY MODAL -->
+  <div id="contact-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#03050a]/85 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-3xl rounded-3xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-700/40 flex items-center justify-between">
+        <div>
+          <p class="text-[10px] uppercase tracking-[0.26em] text-emerald-400 font-semibold">Establish Connection</p>
+          <h2 class="text-lg font-bold text-white">Contact DigiWork</h2>
+        </div>
+        <button id="btn-close-contact" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto neural-scroll grid grid-cols-1 md:grid-cols-5 gap-6">
+        <div class="md:col-span-2 space-y-4">
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Ready to design, develop, connect, or automate inside a unified digital system? Send a project inquiry or
+            connect via verified channels below.
+          </p>
+          <div id="contact-channels" class="space-y-2.5 text-xs"></div>
+          <p class="text-[10px] text-slate-500 leading-relaxed">
+            Contact details are editable in the Admin Dashboard under "Contact & Inquiries". No placeholder contact info
+            is hardcoded.
+          </p>
+        </div>
+
+        <form id="inquiry-form" class="md:col-span-3 space-y-3">
+          <div>
+            <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Your Name *</label>
+            <input name="name" required type="text"
+              class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+              placeholder="Full name" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Email *</label>
+              <input name="email" required type="email"
+                class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                placeholder="name@company.com" />
+            </div>
+            <div>
+              <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Service Interest</label>
+              <select name="service" id="inquiry-service"
+                class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-blue-500"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] uppercase tracking-wider text-slate-400 mb-1">Project Brief *</label>
+            <textarea name="message" required rows="4"
+              class="w-full bg-slate-900/90 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 resize-none"
+              placeholder="Tell us about your project goals, timeline, and vision..."></textarea>
+          </div>
+          <button type="submit"
+            class="w-full btn-primary py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white">
+            Transmit Inquiry
+          </button>
+          <p class="text-[10px] text-slate-500">In local mode, inquiries are stored securely in your browser and
+            viewable in the Admin Dashboard.</p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN CMS DASHBOARD MODAL -->
+  <div id="admin-modal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#03050a]/90 backdrop-blur-md">
+    <div class="glass-panel w-full max-w-6xl rounded-3xl overflow-hidden h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-slate-700/50 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-400/30 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-4 h-4 text-blue-400"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-white">DigiWork Content Management System</h2>
+            <p class="text-[10px] text-slate-400">Live edits sync immediately with the 3D Neural Universe & persist
+              locally</p>
+          </div>
+        </div>
+        <button id="btn-close-admin" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Admin Auth Gate (Local Dev Mode) -->
+      <div id="admin-auth-view" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-sm w-full glass-subtle rounded-2xl p-6 space-y-4">
+          <i data-lucide="lock" class="w-8 h-8 text-amber-400 mx-auto"></i>
+          <h3 class="text-base font-bold text-white">Administrator Access</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Running in local development mode (browser-persisted CMS). Please enter your administrator passcode.
+          </p>
+          <input id="admin-passcode-input" type="password" placeholder="Enter passcode"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white text-center focus:outline-none focus:border-blue-500" />
+          <div id="admin-auth-error" class="hidden text-[11px] text-red-400">Incorrect passcode.</div>
+          <button id="btn-admin-login"
+            class="w-full btn-primary py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white">
+            Unlock CMS Dashboard
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Workspace -->
+      <div id="admin-workspace" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Tabs -->
+        <div class="px-5 pt-3 border-b border-slate-800 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button data-admin-tab="projects"
+            class="admin-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-blue-500 text-white whitespace-nowrap">Projects
+            Manager</button>
+          <button data-admin-tab="content"
+            class="admin-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Brand
+            & Worlds</button>
+          <button data-admin-tab="contact"
+            class="admin-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Contact
+            & Inquiries</button>
+          <button data-admin-tab="data"
+            class="admin-tab px-3.5 py-2 text-xs font-semibold rounded-t-lg border-b-2 border-transparent text-slate-400 hover:text-white whitespace-nowrap">Backup
+            & Firebase</button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto neural-scroll p-5">
+          <!-- TAB: PROJECTS -->
+          <div id="tab-projects" class="admin-tab-pane space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="text-xs text-slate-400"><span id="admin-proj-count" class="text-white font-bold">0</span>
+                portfolio projects in active universe</div>
+              <button id="btn-admin-new-proj"
+                class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add New Project
+              </button>
+            </div>
+
+            <!-- Inline Project Editor Form -->
+            <form id="admin-proj-form"
+              class="hidden glass-subtle rounded-2xl p-4 sm:p-5 space-y-3 border border-blue-500/30">
+              <div class="flex items-center justify-between">
+                <h3 id="apf-heading" class="text-xs font-bold uppercase tracking-wider text-cyan-300">New Project</h3>
+                <button type="button" id="btn-apf-cancel"
+                  class="text-xs text-slate-400 hover:text-white">Cancel</button>
+              </div>
+              <input type="hidden" name="id" />
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Title *</label>
+                  <input name="title" required type="text"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Category (World)</label>
+                  <select name="category" id="apf-category"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-200"></select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase text-slate-400 mb-1">Description *</label>
+                <textarea name="description" required rows="2"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"></textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Year</label>
+                  <input name="year" type="text" value="2026"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Website URL (Optional)</label>
+                  <input name="websiteUrl" type="url" placeholder="https://..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Video URL (Optional)</label>
+                  <input name="videoUrl" type="url" placeholder="https://..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Image URL or Upload Image</label>
+                  <div class="flex gap-2">
+                    <input name="mainImage" type="text" placeholder="Leave blank for procedural 3D art"
+                      class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                    <label
+                      class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 whitespace-nowrap">
+                      Upload
+                      <input id="apf-file-upload" type="file" accept="image/*" class="hidden" />
+                    </label>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Tags (comma separated)</label>
+                  <input name="tags" type="text" placeholder="Branding, 3D, WebGL"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+                <div class="flex items-center gap-4 text-xs">
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input name="featured" type="checkbox" class="accent-amber-400" />
+                    <span class="text-slate-300">Featured</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 cursor-pointer">
+                    <input name="visible" type="checkbox" checked class="accent-emerald-400" />
+                    <span class="text-slate-300">Visible in 3D</span>
+                  </label>
+                </div>
+                <button type="submit" class="btn-primary px-5 py-2 rounded-lg text-xs font-bold text-white">Save Project
+                  & Rebuild Displays</button>
+              </div>
+            </form>
+
+            <div id="admin-proj-list" class="space-y-2"></div>
+          </div>
+
+          <!-- TAB: BRAND & WORLDS -->
+          <div id="tab-content" class="admin-tab-pane hidden space-y-5">
+            <form id="admin-brand-form" class="glass-subtle rounded-2xl p-5 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Homepage & Brand Identity</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Brand Title</label>
+                  <input name="brandTitle" type="text"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Primary Tagline</label>
+                  <input name="tagline" type="text"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase text-slate-400 mb-1">Secondary Tagline</label>
+                <input name="secondaryTagline" type="text"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[10px] uppercase text-slate-400 mb-1">About DigiWork Summary</label>
+                <textarea name="aboutText" rows="3"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white"></textarea>
+              </div>
+              <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-white">Save Brand
+                Settings</button>
+            </form>
+
+            <div class="space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-cyan-400">Six Service World Descriptions</h3>
+              <div id="admin-worlds-editor" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+          </div>
+
+          <!-- TAB: CONTACT & INQUIRIES -->
+          <div id="tab-contact" class="admin-tab-pane hidden space-y-5">
+            <form id="admin-contact-form" class="glass-subtle rounded-2xl p-5 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Official Owner Contact Details
+              </h3>
+              <p class="text-[11px] text-slate-400">Only filled fields appear publicly in the Contact modal. No
+                placeholder values are exposed.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Website URL</label>
+                  <input name="website" type="url" placeholder="https://digiwork.example"
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Official Email</label>
+                  <input name="email" type="email" placeholder="hello@..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">WhatsApp Number (digits w/ country
+                    code)</label>
+                  <input name="whatsapp" type="text" placeholder="628..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] uppercase text-slate-400 mb-1">Instagram / Social URL</label>
+                  <input name="social" type="url" placeholder="https://instagram.com/..."
+                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white" />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-xs font-semibold text-white">Save
+                Contact Info</button>
+            </form>
+
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Submitted Project Inquiries
+              </h3>
+              <div id="admin-inquiries-list" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- TAB: DATA BACKUP & FIREBASE -->
+          <div id="tab-data" class="admin-tab-pane hidden space-y-5">
+            <div class="glass-subtle rounded-2xl p-5 space-y-4">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-blue-400">JSON Backup & Restore</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">Export your complete DigiWork universe configuration
+                (projects, worlds, brand identity, contact details, and inquiries) as a JSON file, or restore a previous
+                backup.</p>
+              <div class="flex flex-wrap gap-3">
+                <button id="btn-export-json"
+                  class="btn-primary px-4 py-2 rounded-xl text-xs font-semibold text-white flex items-center gap-2">
+                  <i data-lucide="download" class="w-4 h-4"></i> Export JSON Backup
+                </button>
+                <label
+                  class="cursor-pointer glass-subtle hover:bg-slate-800 px-4 py-2 rounded-xl text-xs font-semibold text-slate-200 flex items-center gap-2">
+                  <i data-lucide="upload" class="w-4 h-4"></i> Import JSON Restore
+                  <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+                </label>
+                <button id="btn-reset-defaults"
+                  class="px-4 py-2 rounded-xl text-xs font-semibold text-red-300 border border-red-500/30 hover:bg-red-500/10 flex items-center gap-2">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Sample Universe
+                </button>
+              </div>
+            </div>
+
+            <div class="glass-subtle rounded-2xl p-5 space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Firebase Firestore & Storage
+                Connection Guide</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                This application runs in zero-config local development mode using browser persistence. To connect a live
+                Firebase backend in production:
+              </p>
+              <ol class="list-decimal list-inside text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                <li>Create a Firebase project with <strong>Authentication (Email/Password)</strong>, <strong>Firestore
+                    Database</strong>, and <strong>Firebase Storage</strong> enabled.</li>
+                <li>Replace the local <code class="text-cyan-300">STORE</code> save/load methods with Firestore
+                  collection calls (<code class="text-cyan-300">projects</code>, <code
+                    class="text-cyan-300">worlds</code>, <code class="text-cyan-300">siteConfig</code>, <code
+                    class="text-cyan-300">inquiries</code>).</li>
+                <li>Wire <code class="text-cyan-300">apf-file-upload</code> to <code
+                    class="text-cyan-300">uploadBytes()</code> + <code class="text-cyan-300">getDownloadURL()</code> in
+                  Firebase Storage so high-resolution images and videos stream directly onto the 3D holographic screens.
+                </li>
+                <li>Swap the local passcode gate in <code class="text-cyan-300">admin-auth-view</code> with <code
+                    class="text-cyan-300">signInWithEmailAndPassword()</code>.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-container"
+    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none space-y-2 flex flex-col items-center">
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. CENTRALIZED CONFIGURATION & DEFAULT SEED DATA
+       ===================================================================== */
+    const STORAGE_KEY = "digiwork_neural_universe_v1";
+
+    const CAPABILITIES_LIST = [
+      { title: "Creative Content", desc: "Concept-driven campaigns, visual storytelling, and digital-first brand narratives.", icon: "sparkles" },
+      { title: "Graphic Design", desc: "Identity systems, packaging, posters, editorial layouts, and advertising artwork.", icon: "palette" },
+      { title: "Motion Graphics", desc: "Dynamic typography, 3D visual elements, brand stings, and kinetic explainers.", icon: "film" },
+      { title: "Video Editing", desc: "Cinematic pacing, color grading, sound design, reels, and commercial edits.", icon: "clapperboard" },
+      { title: "Web Development", desc: "Responsive high-performance websites, interactive WebGL experiences, and CMS platforms.", icon: "globe" },
+      { title: "Application Development", desc: "Cross-platform mobile and web applications engineered for clarity and speed.", icon: "smartphone" },
+      { title: "Software Engineering", desc: "Scalable custom architectures, APIs, databases, and full-stack digital products.", icon: "code-2" },
+      { title: "AI Technology", desc: "Intelligent agents, custom LLM workflows, computer vision, and generative systems.", icon: "brain-circuit" },
+      { title: "Forward Deployed Engineering", desc: "Rapid embedded technical execution solving mission-critical business problems.", icon: "rocket" },
+      { title: "Business Automation", desc: "Connected pipelines, data routing, CRM integrations, and real-time monitoring.", icon: "workflow" }
+    ];
+
+    const DEFAULT_DATA = {
+      brand: {
+        brandTitle: "DIGIWORK",
+        tagline: "Where Creativity Meets Intelligence.",
+        secondaryTagline: "Design. Develop. Connect. Automate. Evolve.",
+        aboutText: "DigiWork is a creative digital solutions team passionate about bringing ideas to life. We specialize in Content Creation & Video Editing, Graphic Design & Motion Graphics, Web Development, Apps & Software Solutions, and Forward Deployed Engineering (FDE). Let's create something amazing together!"
+      },
+      contact: {
+        website: "https://digiwork.web.id/agensi/",
+        email: "",
+        whatsapp: "6287878224307",
+        social: "https://tiktok.com/@digiwork7",
+        portfolio: "https://pin.it/JjSEgWmjZ"
+      },
+      worlds: [
+        {
+          id: "creative",
+          code: "WORLD 01",
+          title: "Creative Design Studio",
+          shortLabel: "Design",
+          color: "#f59e0b",
+          hex: 0xf59e0b,
+          pos: [24, 5, 10],
+          description: "A floating exhibition space for brand identities, posters, product packaging, advertising visuals, and editorial art direction.",
+          tags: ["Brand Identity", "Packaging", "Posters", "Social Graphics", "Editorial"],
+          icon: "palette"
+        },
+        {
+          id: "video",
+          code: "WORLD 02",
+          title: "Video & Motion Studio",
+          shortLabel: "Motion",
+          color: "#ef4444",
+          hex: 0xef4444,
+          pos: [12, 10, -23],
+          description: "A cinematic digital film environment featuring floating video screens, editing timelines, motion graphics, and showreels.",
+          tags: ["Video Editing", "Motion Graphics", "Showreels", "Color Grading", "Kinetic Type"],
+          icon: "film"
+        },
+        {
+          id: "web",
+          code: "WORLD 03",
+          title: "Web Development",
+          shortLabel: "Web",
+          color: "#3b82f6",
+          hex: 0x3b82f6,
+          pos: [-18, 6, -20],
+          description: "An interactive architectural chamber of floating browser windows, responsive mobile mockups, code fragments, and digital platforms.",
+          tags: ["WebGL / Three.js", "Responsive UI", "CMS Platforms", "Performance", "E-Commerce"],
+          icon: "globe"
+        },
+        {
+          id: "apps",
+          code: "WORLD 04",
+          title: "App & Software Engineering",
+          shortLabel: "Software",
+          color: "#06b6d4",
+          hex: 0x06b6d4,
+          pos: [-25, -4, 7],
+          description: "Custom software systems, application interfaces, database topologies, and modular full-stack engineering.",
+          tags: ["Mobile Apps", "SaaS Dashboards", "APIs & DB", "System Design", "Forward Deployed"],
+          icon: "cpu"
+        },
+        {
+          id: "ai",
+          code: "WORLD 05",
+          title: "AI Technology",
+          shortLabel: "AI Core",
+          color: "#60a5fa",
+          hex: 0x60a5fa,
+          pos: [-9, -8, 25],
+          description: "Neural processing cores, intelligent agent interfaces, generative media workflows, and applied machine intelligence.",
+          tags: ["AI Agents", "LLM Workflows", "Generative Video", "Chatbots", "Data Intelligence"],
+          icon: "brain-circuit"
+        },
+        {
+          id: "automation",
+          code: "WORLD 06",
+          title: "Automation & Digital Systems",
+          shortLabel: "Automation",
+          color: "#fb923c",
+          hex: 0xfb923c,
+          pos: [17, -6, 22],
+          description: "Interconnected workflow nodes, automated data pipelines, cross-platform integrations, and real-time operational telemetry.",
+          tags: ["Workflow Nodes", "API Pipelines", "CRM Sync", "Monitoring", "Zero-Touch Ops"],
+          icon: "workflow"
+        }
+      ],
+      projects: [
+        {
+          id: "p-creative-1",
+          title: "Brand Identity System — Editable Slot",
+          category: "creative",
+          description: "Replace this entry in Admin Dashboard with your real brand identity presentation, logo guidelines, and color system.",
+          year: "2026",
+          tags: ["Identity", "Guidelines", "Typography"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: true,
+          visible: true,
+          displayOrder: 1
+        },
+        {
+          id: "p-creative-2",
+          title: "Editorial Poster Series — Editable Slot",
+          category: "creative",
+          description: "Showcase campaign posters, packaging photography, or advertising designs by uploading real images inside the CMS.",
+          year: "2026",
+          tags: ["Poster", "Campaign", "Art Direction"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: false,
+          visible: true,
+          displayOrder: 2
+        },
+        {
+          id: "p-video-1",
+          title: "Agency Showreel — Editable Slot",
+          category: "video",
+          description: "Link a real YouTube, Vimeo, or MP4 video URL in the Admin Dashboard to present your flagship motion reel.",
+          year: "2026",
+          tags: ["Showreel", "Motion", "Editing"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: true,
+          visible: true,
+          displayOrder: 3
+        },
+        {
+          id: "p-video-2",
+          title: "Commercial Motion Piece — Editable Slot",
+          category: "video",
+          description: "Highlight product teasers, social video edits, or kinetic typography sequences with custom preview frames.",
+          year: "2026",
+          tags: ["Commercial", "Color Grade", "Sound"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: false,
+          visible: true,
+          displayOrder: 4
+        },
+        {
+          id: "p-web-1",
+          title: "Interactive Web Platform — Editable Slot",
+          category: "web",
+          description: "Add live website links, desktop screenshots, and technical stack notes for your shipped web platforms.",
+          year: "2026",
+          tags: ["WebGL", "React", "Responsive"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: true,
+          visible: true,
+          displayOrder: 5
+        },
+        {
+          id: "p-web-2",
+          title: "Digital Commerce Experience — Editable Slot",
+          category: "web",
+          description: "Present client storefronts, landing systems, or headless CMS builds with desktop & mobile previews.",
+          year: "2026",
+          tags: ["Frontend", "UI/UX", "CMS"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: false,
+          visible: true,
+          displayOrder: 6
+        },
+        {
+          id: "p-apps-1",
+          title: "Operations Management App — Editable Slot",
+          category: "apps",
+          description: "Feature custom dashboards, role-based portals, or mobile apps with architecture and database highlights.",
+          year: "2026",
+          tags: ["Full-Stack", "Dashboard", "Database"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: true,
+          visible: true,
+          displayOrder: 7
+        },
+        {
+          id: "p-apps-2",
+          title: "Mobile Product Suite — Editable Slot",
+          category: "apps",
+          description: "Document software features, real-time API layers, and product demos ready for prospective clients.",
+          year: "2026",
+          tags: ["Mobile", "API", "Cloud"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: false,
+          visible: true,
+          displayOrder: 8
+        },
+        {
+          id: "p-ai-1",
+          title: "AI Creative Studio Agent — Editable Slot",
+          category: "ai",
+          description: "Showcase intelligent agent interfaces, generative pipelines, or AI-powered media production tools.",
+          year: "2026",
+          tags: ["LLM", "AI Agent", "Generative"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: true,
+          visible: true,
+          displayOrder: 9
+        },
+        {
+          id: "p-ai-2",
+          title: "Conversational Assistant — Editable Slot",
+          category: "ai",
+          description: "Demonstrate custom chatbot deployments, RAG knowledge bases, and enterprise AI integrations.",
+          year: "2026",
+          tags: ["Chatbot", "NLP", "Enterprise"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: false,
+          visible: true,
+          displayOrder: 10
+        },
+        {
+          id: "p-auto-1",
+          title: "Automated Content Pipeline — Editable Slot",
+          category: "automation",
+          description: "Detail multi-step digital pipelines connecting databases, triggers, webhooks, and delivery channels.",
+          year: "2026",
+          tags: ["Pipeline", "Webhooks", "Ops"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: true,
+          visible: true,
+          displayOrder: 11
+        },
+        {
+          id: "p-auto-2",
+          title: "CRM & Telemetry Sync — Editable Slot",
+          category: "automation",
+          description: "Highlight operational ROI, error-reduction workflows, and real-time system health monitoring.",
+          year: "2026",
+          tags: ["CRM", "Analytics", "Integration"],
+          mainImage: "",
+          videoUrl: "",
+          websiteUrl: "",
+          featured: false,
+          visible: true,
+          displayOrder: 12
+        }
+      ],
+      inquiries: []
+    };
+
+    /* =====================================================================
+       2. STATE STORE (PERSISTENT LOCAL CMS)
+       ===================================================================== */
+    const STORE = {
+      data: null,
+      load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            this.data = Object.assign({}, DEFAULT_DATA, parsed);
+            this.data.brand = Object.assign({}, DEFAULT_DATA.brand, parsed.brand || {});
+            this.data.contact = Object.assign({}, DEFAULT_DATA.contact, parsed.contact || {});
+            if (!Array.isArray(this.data.worlds) || this.data.worlds.length !== 6) {
+              this.data.worlds = structuredClone(DEFAULT_DATA.worlds);
+            }
+            if (!Array.isArray(this.data.projects)) {
+              this.data.projects = structuredClone(DEFAULT_DATA.projects);
+            }
+            if (!Array.isArray(this.data.inquiries)) {
+              this.data.inquiries = [];
+            }
+            return;
+          }
+        } catch (e) {
+          console.warn("Storage read failed, using in-memory defaults.");
+        }
+        this.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      },
+      save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+        } catch (e) {
+          console.warn("Storage write failed (quota or privacy mode).");
+        }
+      },
+      reset() {
+        this.data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        this.save();
+      },
+      getWorld(id) {
+        return this.data.worlds.find(w => w.id === id);
+      },
+      getVisibleProjects(category = "all") {
+        return this.data.projects
+          .filter(p => p.visible && (category === "all" || p.category === category))
+          .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+      },
+      async syncFromRemote(endpoint = "https://digiwork.web.id/api/universe.json") {
+        if (!endpoint) return false;
+        try {
+          const res = await fetch(endpoint, { cache: "no-store" });
+          if (!res.ok) return false;
+          const remote = await res.json();
+          if (remote.brand) Object.assign(this.data.brand, remote.brand);
+          if (remote.contact) Object.assign(this.data.contact, remote.contact);
+          if (Array.isArray(remote.worlds) && remote.worlds.length === 6) this.data.worlds = remote.worlds;
+          if (Array.isArray(remote.projects)) this.data.projects = remote.projects;
+          this.save();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+      async submitInquiryRemote(inquiry, endpoint = "https://digiwork.web.id/api/inquiries") {
+        if (!endpoint) return false;
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(inquiry)
+          });
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+    };
+
+    STORE.load();
+
+    /* =====================================================================
+       3. TOAST HELPER
+       ===================================================================== */
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const el = document.createElement("div");
+      const borderMap = {
+        info: "border-blue-400/40 text-blue-100",
+        success: "border-emerald-400/40 text-emerald-100",
+        warn: "border-amber-400/40 text-amber-100",
+        error: "border-red-400/40 text-red-100"
+      };
+      el.className = `glass-panel px-4 py-2 rounded-full text-xs font-medium border ${borderMap[type] || borderMap.info} shadow-xl transition-all duration-300 opacity-0 translate-y-2`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => {
+        el.classList.remove("opacity-0", "translate-y-2");
+      });
+      setTimeout(() => {
+        el.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => el.remove(), 320);
+      }, 2800);
+    }
+
+    /* =====================================================================
+       4. WEB AUDIO API — OPTIONAL NEURAL SOUNDSCAPE
+       ===================================================================== */
+    const AUDIO = {
+      ctx: null,
+      masterGain: null,
+      droneOsc1: null,
+      droneOsc2: null,
+      enabled: false,
+      volume: 0.3,
+      init() {
+        if (this.ctx) return;
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0;
+          this.masterGain.connect(this.ctx.destination);
+
+          // Subtle futuristic ambient pad
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 260;
+          filter.connect(this.masterGain);
+
+          this.droneOsc1 = this.ctx.createOscillator();
+          this.droneOsc1.type = "sine";
+          this.droneOsc1.frequency.value = 55; // A1
+          this.droneOsc1.connect(filter);
+          this.droneOsc1.start();
+
+          this.droneOsc2 = this.ctx.createOscillator();
+          this.droneOsc2.type = "triangle";
+          this.droneOsc2.frequency.value = 82.41; // E2
+          const g2 = this.ctx.createGain();
+          g2.gain.value = 0.25;
+          this.droneOsc2.connect(g2);
+          g2.connect(filter);
+          this.droneOsc2.start();
+        } catch (e) {
+          console.warn("Web Audio unavailable");
+        }
+      },
+      setEnabled(on) {
+        this.enabled = on;
+        if (on) {
+          this.init();
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        }
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(on ? this.volume * 0.22 : 0, this.ctx.currentTime, 0.35);
+        }
+        const icon = document.getElementById("icon-audio");
+        if (icon) {
+          icon.setAttribute("data-lucide", on ? "volume-2" : "volume-x");
+          lucide.createIcons();
+        }
+      },
+      setVolume(val) {
+        this.volume = parseFloat(val);
+        if (this.enabled && this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume * 0.22, this.ctx.currentTime, 0.15);
+        }
+      },
+      playChime(freq = 520, dur = 0.16) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.35, this.ctx.currentTime + dur);
+          gain.gain.setValueAtTime(0.08 * this.volume, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + dur + 0.02);
+        } catch (e) { }
+      }
+    };
+
+    /* =====================================================================
+       5. PROCEDURAL HOLOGRAPHIC CANVAS TEXTURES
+       ===================================================================== */
+    function generateProjectCardDataURL(project, world) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = 400;
+      const ctx = canvas.getContext("2d");
+
+      const accent = world ? world.color : "#3b82f6";
+
+      // Background
+      const grad = ctx.createLinearGradient(0, 0, 640, 400);
+      grad.addColorStop(0, "#090e18");
+      grad.addColorStop(0.55, "#0d1422");
+      grad.addColorStop(1, "#05070c");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 640, 400);
+
+      // Subtle tech grid
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 640; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 400); ctx.stroke();
+      }
+      for (let y = 0; y < 400; y += 40) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(640, y); ctx.stroke();
+      }
+
+      // Accent glow corner
+      const glow = ctx.createRadialGradient(540, 70, 10, 540, 70, 260);
+      glow.addColorStop(0, accent + "55");
+      glow.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, 640, 400);
+
+      // Outer border
+      ctx.strokeStyle = accent + "aa";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(12, 12, 616, 376);
+
+      // World-specific graphic motif
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.fillStyle = accent + "28";
+      const cat = project.category;
+
+      if (cat === "creative") {
+        ctx.beginPath(); ctx.arc(495, 200, 78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#ffffff55";
+        ctx.strokeRect(430, 145, 130, 110);
+      } else if (cat === "video") {
+        // Timeline bars
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 === 0 ? accent + "66" : "#ffffff25";
+          ctx.fillRect(42, 315 + (i % 2) * 18, 90 + (i * 22) % 120, 10);
+        }
+        ctx.beginPath(); ctx.moveTo(475, 155); ctx.lineTo(545, 195); ctx.lineTo(475, 235); ctx.closePath();
+        ctx.fillStyle = accent + "44"; ctx.fill(); ctx.stroke();
+      } else if (cat === "web") {
+        ctx.strokeStyle = "#ffffff44";
+        ctx.strokeRect(400, 100, 195, 135);
+        ctx.fillStyle = accent + "55";
+        ctx.fillRect(400, 100, 195, 22);
+        ctx.strokeStyle = accent;
+        ctx.strokeRect(420, 165, 65, 120);
+      } else if (cat === "apps") {
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = "rgba(15,23,42,0.85)";
+          ctx.strokeStyle = accent + "88";
+          ctx.fillRect(405 + i * 16, 110 + i * 24, 165, 100);
+          ctx.strokeRect(405 + i * 16, 110 + i * 24, 165, 100);
+        }
+      } else if (cat === "ai") {
+        const pts = [[430, 130], [510, 115], [570, 185], [480, 220], [425, 250], [550, 260]];
+        ctx.strokeStyle = accent + "77";
+        for (let i = 0; i < pts.length; i++) {
+          for (let j = i + 1; j < pts.length; j++) {
+            ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); ctx.stroke();
+          }
+        }
+        pts.forEach(([x, y]) => {
+          ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+        });
+      } else if (cat === "automation") {
+        const boxes = [[395, 120], [495, 165], [395, 215], [535, 235]];
+        ctx.strokeStyle = accent;
+        ctx.beginPath(); ctx.moveTo(455, 140); ctx.lineTo(525, 185); ctx.lineTo(455, 235); ctx.lineTo(560, 255); ctx.stroke();
+        boxes.forEach(([x, y]) => {
+          ctx.fillStyle = "#0f172a"; ctx.fillRect(x, y, 60, 38); ctx.strokeRect(x, y, 60, 38);
+        });
+      }
+      ctx.restore();
+
+      // Header metadata
+      ctx.fillStyle = accent;
+      ctx.font = "bold 18px Inter, Arial, sans-serif";
+      ctx.fillText((world ? world.code : "DIGIWORK") + "  •  " + (project.year || "2026"), 40, 58);
+
+      // Title (wrapped nicely)
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 30px Inter, Arial, sans-serif";
+      const words = project.title.split(" ");
+      let line = "";
+      let y = 128;
+      for (const word of words) {
+        const test = line + word + " ";
+        if (ctx.measureText(test).width > 335 && line) {
+          ctx.fillText(line.trim(), 40, y);
+          line = word + " ";
+          y += 38;
+        } else {
+          line = test;
+        }
+      }
+      ctx.fillText(line.trim(), 40, y);
+
+      // Tagline / Status
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "16px Inter, Arial, sans-serif";
+      ctx.fillText(world ? world.title : "Digital Ecosystem", 40, y + 40);
+
+      // Bottom code fragment
+      ctx.fillStyle = "rgba(148, 163, 184, 0.55)";
+      ctx.font = "13px monospace";
+      ctx.fillText("DIGIWORK.NODE // 01001001 01000001", 40, 368);
+
+      return canvas.toDataURL("image/png");
+    }
+
+    function createBinarySpriteTexture(text, color = "#60a5fa") {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 64;
+      const ctx = c.getContext("2d");
+      ctx.font = "bold 26px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 12;
+      ctx.fillText(text, 64, 32);
+      const tex = new THREE.CanvasTexture(c);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function createGlowSpriteTexture(innerColor = "rgba(59,130,246,1)", outerColor = "rgba(59,130,246,0)") {
+      const c = document.createElement("canvas");
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext("2d");
+      const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      grad.addColorStop(0, innerColor);
+      grad.addColorStop(0.35, innerColor.replace(",1)", ",0.45)"));
+      grad.addColorStop(1, outerColor);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    /* =====================================================================
+       6. THREE.JS NEURAL DIGITAL UNIVERSE ENGINE
+       ===================================================================== */
+    const ENGINE = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      raycaster: new THREE.Raycaster(),
+      pointer: new THREE.Vector2(-99, -99),
+      rafId: null,
+      clock: new THREE.Clock(),
+      is2DMode: false,
+      activeWorldId: null,
+      quality: "balanced",
+
+      // Camera target & orbit state
+      camTarget: new THREE.Vector3(0, 0, 0),
+      desiredTarget: new THREE.Vector3(0, 0, 0),
+      spherical: { radius: 42, theta: 0.35, phi: 1.28 },
+      desiredSpherical: { radius: 42, theta: 0.35, phi: 1.28 },
+      isDragging: false,
+      prevPointer: { x: 0, y: 0 },
+      keys: {},
+
+      // Scene references
+      coreGroup: null,
+      tunnelGroup: null,
+      worldGroups: {},
+      interactiveMeshes: [],
+      impulseParticles: [],
+      binarySprites: [],
+      hoveredObj: null,
+
+      init() {
+        const container = document.getElementById("canvas-container");
+        if (typeof THREE === "undefined") {
+          this.switchTo2D(true);
+          return;
+        }
+        try {
+          this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance", alpha: false });
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          this.renderer.toneMappingExposure = 1.15;
+          container.innerHTML = "";
+          container.appendChild(this.renderer.domElement);
+        } catch (err) {
+          console.warn("WebGL initialization failed, activating 2D mode.", err);
+          this.switchTo2D(true);
+          return;
+        }
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x040609);
+        this.scene.fog = new THREE.FogExp2(0x04070d, 0.012);
+
+        this.camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.5, 260);
+        this.updateCameraFromSpherical();
+
+        this.buildLights();
+        this.buildStarfieldAndParticles();
+        this.buildNeuralCore();
+        this.buildDataTunnel();
+        this.buildNeuralWorlds();
+        this.buildSynapticPathways();
+
+        this.bindEvents();
+        this.startLoop();
+      },
+
+      buildLights() {
+        const ambient = new THREE.AmbientLight(0x94a3b8, 0.45);
+        this.scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.0);
+        keyLight.position.set(25, 40, 30);
+        this.scene.add(keyLight);
+
+        const coreLightBlue = new THREE.PointLight(0x3b82f6, 3.2, 55);
+        coreLightBlue.position.set(0, 3, 0);
+        this.scene.add(coreLightBlue);
+
+        const coreLightAmber = new THREE.PointLight(0xf59e0b, 2.0, 45);
+        coreLightAmber.position.set(0, -4, 0);
+        this.scene.add(coreLightAmber);
+      },
+
+      buildStarfieldAndParticles() {
+        const count = 1400;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const palette = [
+          new THREE.Color(0x3b82f6),
+          new THREE.Color(0x06b6d4),
+          new THREE.Color(0xf59e0b),
+          new THREE.Color(0xe2e8f0)
+        ];
+
+        for (let i = 0; i < count; i++) {
+          const r = 18 + Math.random() * 90;
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          positions[i * 3] = r * Math.sin(ph) * Math.cos(th);
+          positions[i * 3 + 1] = r * Math.cos(ph) * 0.7;
+          positions[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+
+          const c = palette[i % palette.length];
+          colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        const mat = new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, opacity: 0.65 });
+        this.scene.add(new THREE.Points(geo, mat));
+
+        // Floating binary & code sprites
+        const tokens = ["0", "1", "01", "10", "AI", "{ }", "=>", "0xF", "API", "NET"];
+        for (let i = 0; i < 42; i++) {
+          const token = tokens[i % tokens.length];
+          const color = i % 5 === 0 ? "#f59e0b" : (i % 3 === 0 ? "#06b6d4" : "#60a5fa");
+          const matSp = new THREE.SpriteMaterial({
+            map: createBinarySpriteTexture(token, color),
+            transparent: true,
+            opacity: 0.28 + Math.random() * 0.28,
+            depthWrite: false
+          });
+          const sp = new THREE.Sprite(matSp);
+          const r = 9 + Math.random() * 34;
+          const a = Math.random() * Math.PI * 2;
+          sp.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 26, Math.sin(a) * r);
+          sp.scale.set(2.8, 1.4, 1);
+          sp.userData = { speedY: 0.008 + Math.random() * 0.015, baseY: sp.position.y, phase: Math.random() * 6.28 };
+          this.scene.add(sp);
+          this.binarySprites.push(sp);
+        }
+      },
+
+      buildNeuralCore() {
+        const g = new THREE.Group();
+        this.coreGroup = g;
+
+        // Inner glowing sphere
+        const innerGeo = new THREE.IcosahedronGeometry(2.6, 2);
+        const innerMat = new THREE.MeshStandardMaterial({
+          color: 0x0f172a,
+          emissive: 0x1d4ed8,
+          emissiveIntensity: 0.9,
+          metalness: 0.8,
+          roughness: 0.25,
+          wireframe: false
+        });
+        const coreMesh = new THREE.Mesh(innerGeo, innerMat);
+        coreMesh.userData = { type: "core", label: "DIGIWORK NEURAL CORE", sub: "Central Digital Intelligence" };
+        g.add(coreMesh);
+        this.interactiveMeshes.push(coreMesh);
+
+        // Outer geodesic neural brain mesh
+        const outerGeo = new THREE.IcosahedronGeometry(4.6, 2);
+        const outerMat = new THREE.MeshBasicMaterial({
+          color: 0x38bdf8,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.28
+        });
+        g.add(new THREE.Mesh(outerGeo, outerMat));
+
+        // Brushed metallic orbital rings
+        const ringConfigs = [
+          { r: 5.8, tube: 0.06, color: 0x94a3b8, rx: 1.1, ry: 0.3 },
+          { r: 6.7, tube: 0.05, color: 0xf59e0b, rx: 0.4, ry: 1.2 },
+          { r: 7.5, tube: 0.04, color: 0x3b82f6, rx: 1.5, ry: 0.7 }
+        ];
+        ringConfigs.forEach(cfg => {
+          const torus = new THREE.Mesh(
+            new THREE.TorusGeometry(cfg.r, cfg.tube, 12, 80),
+            new THREE.MeshStandardMaterial({ color: cfg.color, emissive: cfg.color, emissiveIntensity: 0.4, metalness: 0.9, roughness: 0.2 })
+          );
+          torus.rotation.set(cfg.rx, cfg.ry, 0);
+          g.add(torus);
+        });
+
+        // Volumetric glow halo
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: createGlowSpriteTexture("rgba(59,130,246,1)", "rgba(59,130,246,0)"),
+          transparent: true,
+          opacity: 0.55,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        }));
+        halo.scale.set(16, 16, 1);
+        g.add(halo);
+
+        this.scene.add(g);
+      },
+
+      buildDataTunnel() {
+        const g = new THREE.Group();
+        this.tunnelGroup = g;
+        for (let i = 0; i < 8; i++) {
+          const ringGeo = new THREE.TorusGeometry(12 + i * 2.2, 0.045, 8, 64);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: i % 2 === 0 ? 0x1e3a8a : 0x0e7490,
+            transparent: true,
+            opacity: 0.14
+          });
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.z = -38 + i * 11;
+          g.add(ring);
+        }
+        this.scene.add(g);
+      },
+
+      buildNeuralWorlds() {
+        // Clear existing world groups if rebuilding
+        Object.values(this.worldGroups).forEach(wg => this.scene.remove(wg));
+        this.worldGroups = {};
+        this.interactiveMeshes = this.interactiveMeshes.filter(m => m.userData.type === "core");
+
+        STORE.data.worlds.forEach(world => {
+          const wg = new THREE.Group();
+          wg.position.set(world.pos[0], world.pos[1], world.pos[2]);
+
+          // Central world beacon node
+          const beaconMat = new THREE.MeshStandardMaterial({
+            color: 0x0f172a,
+            emissive: world.hex,
+            emissiveIntensity: 0.95,
+            metalness: 0.7,
+            roughness: 0.2
+          });
+          const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(1.7, 1), beaconMat);
+          beacon.userData = { type: "world", worldId: world.id, label: world.title, sub: `${world.code} — Click to Explore` };
+          wg.add(beacon);
+          this.interactiveMeshes.push(beacon);
+
+          // Glowing ring around beacon
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(2.65, 0.05, 8, 48),
+            new THREE.MeshBasicMaterial({ color: world.hex, transparent: true, opacity: 0.65 })
+          );
+          ring.rotation.x = Math.PI / 2;
+          wg.add(ring);
+
+          // World ambient glow sprite
+          const rgb = new THREE.Color(world.hex);
+          const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: createGlowSpriteTexture(
+              `rgba(${Math.round(rgb.r * 255)},${Math.round(rgb.g * 255)},${Math.round(rgb.b * 255)},1)`,
+              `rgba(${Math.round(rgb.r * 255)},${Math.round(rgb.g * 255)},${Math.round(rgb.b * 255)},0)`
+            ),
+            transparent: true,
+            opacity: 0.42,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          }));
+          halo.scale.set(9.5, 9.5, 1);
+          wg.add(halo);
+
+          // World-specific architectural 3D elements
+          this.addWorldArchitecture(wg, world);
+
+          // Floating holographic project screens bound to live STORE data
+          const worldProjects = STORE.getVisibleProjects(world.id).slice(0, 4);
+          worldProjects.forEach((proj, idx) => {
+            const angle = (idx / Math.max(worldProjects.length, 1)) * Math.PI * 2 + 0.5;
+            const radius = 5.4;
+            const frameGroup = new THREE.Group();
+            frameGroup.position.set(Math.cos(angle) * radius, (idx % 2 === 0 ? 1.5 : -1.2), Math.sin(angle) * radius);
+            frameGroup.lookAt(0, 0, 0);
+
+            const imgSrc = proj.mainImage || generateProjectCardDataURL(proj, world);
+            const tex = new THREE.TextureLoader().load(imgSrc);
+            tex.minFilter = THREE.LinearFilter;
+
+            const screenGeo = new THREE.PlaneGeometry(3.8, 2.38);
+            const screenMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide });
+            const screenMesh = new THREE.Mesh(screenGeo, screenMat);
+            screenMesh.userData = {
+              type: "project",
+              projectId: proj.id,
+              worldId: world.id,
+              label: proj.title,
+              sub: "Click to Inspect Project"
+            };
+            frameGroup.add(screenMesh);
+            this.interactiveMeshes.push(screenMesh);
+
+            // Metallic frame border
+            const borderMesh = new THREE.Mesh(
+              new THREE.PlaneGeometry(4.0, 2.58),
+              new THREE.MeshBasicMaterial({ color: world.hex, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+            );
+            borderMesh.position.z = -0.04;
+            frameGroup.add(borderMesh);
+
+            wg.add(frameGroup);
+          });
+
+          // Point light for local atmosphere
+          const pl = new THREE.PointLight(world.hex, 1.4, 20);
+          wg.add(pl);
+
+          this.scene.add(wg);
+          this.worldGroups[world.id] = wg;
+        });
+      },
+
+      addWorldArchitecture(group, world) {
+        const mat = new THREE.MeshBasicMaterial({ color: world.hex, wireframe: true, transparent: true, opacity: 0.25 });
+        if (world.id === "creative") {
+          const cube = new THREE.Mesh(new THREE.BoxGeometry(7.2, 7.2, 7.2), mat);
+          cube.rotation.set(0.4, 0.7, 0);
+          group.add(cube);
+        } else if (world.id === "video") {
+          for (let i = 0; i < 6; i++) {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1 + (i % 3) * 0.9, 0.35), new THREE.MeshBasicMaterial({ color: world.hex, transparent: true, opacity: 0.55 }));
+            bar.position.set(-2.5 + i * 1.0, -3.5, 0);
+            group.add(bar);
+          }
+        } else if (world.id === "web") {
+          const sphere = new THREE.Mesh(new THREE.SphereGeometry(4.2, 16, 12), mat);
+          group.add(sphere);
+        } else if (world.id === "apps") {
+          for (let i = 0; i < 3; i++) {
+            const cyl = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.35, 24, 1, true), mat);
+            cyl.position.y = -2.8 + i * 0.8;
+            group.add(cyl);
+          }
+        } else if (world.id === "ai") {
+          const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(3.1, 0.08, 64, 8), mat);
+          group.add(knot);
+        } else if (world.id === "automation") {
+          const ring2 = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.08, 8, 6), mat);
+          group.add(ring2);
+        }
+      },
+
+      buildSynapticPathways() {
+        this.impulseParticles = [];
+        const corePos = new THREE.Vector3(0, 0, 0);
+
+        STORE.data.worlds.forEach((world, idx) => {
+          const endPos = new THREE.Vector3(world.pos[0], world.pos[1], world.pos[2]);
+          const midPos = endPos.clone().multiplyScalar(0.5);
+          midPos.y += (idx % 2 === 0 ? 5.5 : -4.5);
+
+          const curve = new THREE.QuadraticBezierCurve3(corePos, midPos, endPos);
+          const points = curve.getPoints(44);
+          const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+          const lineMat = new THREE.LineBasicMaterial({ color: world.hex, transparent: true, opacity: 0.32 });
+          this.scene.add(new THREE.Line(lineGeo, lineMat));
+
+          // Moving impulse particles along each neural pathway
+          for (let p = 0; p < 3; p++) {
+            const dot = new THREE.Mesh(
+              new THREE.SphereGeometry(0.24, 8, 8),
+              new THREE.MeshBasicMaterial({ color: world.hex })
+            );
+            this.scene.add(dot);
+            this.impulseParticles.push({
+              mesh: dot,
+              curve,
+              t: Math.random(),
+              speed: 0.0022 + Math.random() * 0.0025
+            });
+          }
+        });
+      },
+
+      focusCore() {
+        this.activeWorldId = null;
+        this.desiredTarget.set(0, 0, 0);
+        this.desiredSpherical = { radius: 42, theta: this.desiredSpherical.theta + 0.2, phi: 1.28 };
+        document.getElementById("hud-location-label").textContent = "Neural Core";
+        closeWorldPanel();
+        updateDockActive(null);
+        AUDIO.playChime(440, 0.2);
+      },
+
+      focusWorld(worldId) {
+        const w = STORE.getWorld(worldId);
+        if (!w) return;
+        this.activeWorldId = worldId;
+        this.desiredTarget.set(w.pos[0], w.pos[1], w.pos[2]);
+        const angle = Math.atan2(w.pos[0], w.pos[2]);
+        this.desiredSpherical = { radius: 13.5, theta: angle + 0.25, phi: 1.38 };
+        document.getElementById("hud-location-label").textContent = w.title;
+        openWorldPanel(worldId);
+        updateDockActive(worldId);
+        AUDIO.playChime(620, 0.22);
+      },
+
+      updateCameraFromSpherical() {
+        const { radius, theta, phi } = this.spherical;
+        const clampedPhi = Math.max(0.25, Math.min(Math.PI - 0.25, phi));
+        const x = this.camTarget.x + radius * Math.sin(clampedPhi) * Math.sin(theta);
+        const y = this.camTarget.y + radius * Math.cos(clampedPhi);
+        const z = this.camTarget.z + radius * Math.sin(clampedPhi) * Math.cos(theta);
+        this.camera.position.set(x, y, z);
+        this.camera.lookAt(this.camTarget);
+      },
+
+      setQuality(level) {
+        this.quality = level;
+        if (!this.renderer) return;
+        if (level === "high") this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        else if (level === "balanced") this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
+        else this.renderer.setPixelRatio(0.9);
+      },
+
+      switchTo2D(force2D) {
+        this.is2DMode = force2D;
+        const fb = document.getElementById("fallback-2d");
+        const btn = document.getElementById("btn-toggle-mode");
+        const dock = document.getElementById("bottom-dock");
+        if (force2D) {
+          fb.classList.remove("hidden");
+          dock.classList.add("hidden");
+          btn.textContent = "3D";
+          render2DFallback();
+        } else {
+          fb.classList.add("hidden");
+          dock.classList.remove("hidden");
+          btn.textContent = "2D";
+          if (!this.renderer) this.init();
+        }
+      },
+
+      rebuildDisplays() {
+        if (this.scene) this.buildNeuralWorlds();
+        if (this.activeWorldId) openWorldPanel(this.activeWorldId);
+        render2DFallback();
+      },
+
+      startLoop() {
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        const animate = () => {
+          this.rafId = requestAnimationFrame(animate);
+          if (this.is2DMode) return;
+
+          const t = this.clock.getElapsedTime();
+
+          // WASD / Arrow smooth camera flight
+          const moveSpeed = 0.45;
+          const forward = new THREE.Vector3();
+          this.camera.getWorldDirection(forward);
+          forward.y = 0; forward.normalize();
+          const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+          if (this.keys["KeyW"] || this.keys["ArrowUp"]) this.desiredTarget.addScaledVector(forward, moveSpeed);
+          if (this.keys["KeyS"] || this.keys["ArrowDown"]) this.desiredTarget.addScaledVector(forward, -moveSpeed);
+          if (this.keys["KeyA"] || this.keys["ArrowLeft"]) this.desiredTarget.addScaledVector(right, -moveSpeed);
+          if (this.keys["KeyD"] || this.keys["ArrowRight"]) this.desiredTarget.addScaledVector(right, moveSpeed);
+
+          // Gentle idle orbit when viewing core
+          if (!this.isDragging && !this.activeWorldId) {
+            this.desiredSpherical.theta += 0.0007;
+          }
+
+          // Smooth damping
+          this.camTarget.lerp(this.desiredTarget, 0.06);
+          this.spherical.radius += (this.desiredSpherical.radius - this.spherical.radius) * 0.065;
+          this.spherical.theta += (this.desiredSpherical.theta - this.spherical.theta) * 0.08;
+          this.spherical.phi += (this.desiredSpherical.phi - this.spherical.phi) * 0.08;
+          this.updateCameraFromSpherical();
+
+          // Animate Neural Core
+          if (this.coreGroup) {
+            this.coreGroup.rotation.y = t * 0.14;
+            this.coreGroup.children.forEach((child, idx) => {
+              if (idx >= 2 && idx <= 4) {
+                child.rotation.z = t * (0.2 + idx * 0.08);
+                child.rotation.x = t * 0.12 * (idx % 2 === 0 ? 1 : -1);
+              }
+            });
+          }
+
+          // Animate Tunnel
+          if (this.tunnelGroup) {
+            this.tunnelGroup.rotation.z = t * 0.03;
+          }
+
+          // Animate World nodes
+          Object.values(this.worldGroups).forEach((wg, idx) => {
+            wg.rotation.y = Math.sin(t * 0.15 + idx) * 0.16;
+            if (wg.children[0]) wg.children[0].rotation.y = t * 0.55;
+            if (wg.children[1]) wg.children[1].rotation.z = -t * 0.4;
+          });
+
+          // Animate Binary Sprites
+          this.binarySprites.forEach(sp => {
+            sp.position.y = sp.userData.baseY + Math.sin(t * 0.7 + sp.userData.phase) * 1.4;
+          });
+
+          // Animate Neural Impulse Particles
+          this.impulseParticles.forEach(p => {
+            p.t = (p.t + p.speed) % 1;
+            const pos = p.curve.getPoint(p.t);
+            p.mesh.position.copy(pos);
+          });
+
+          this.renderer.render(this.scene, this.camera);
+        };
+        animate();
+      },
+
+      bindEvents() {
+        const dom = this.renderer.domElement;
+
+        window.addEventListener("resize", () => {
+          if (!this.camera || !this.renderer) return;
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        dom.addEventListener("pointerdown", (e) => {
+          this.isDragging = true;
+          this.prevPointer = { x: e.clientX, y: e.clientY };
+          this.dragDist = 0;
+        });
+
+        window.addEventListener("pointermove", (e) => {
+          this.pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+          this.pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+          if (this.isDragging && !this.is2DMode) {
+            const dx = e.clientX - this.prevPointer.x;
+            const dy = e.clientY - this.prevPointer.y;
+            this.dragDist += Math.hypot(dx, dy);
+            this.desiredSpherical.theta -= dx * 0.0055;
+            this.desiredSpherical.phi = Math.max(0.32, Math.min(Math.PI - 0.32, this.desiredSpherical.phi - dy * 0.0045));
+            this.prevPointer = { x: e.clientX, y: e.clientY };
+          } else if (!this.is2DMode) {
+            this.checkHover(e.clientX, e.clientY);
+          }
+        });
+
+        window.addEventListener("pointerup", (e) => {
+          if (this.isDragging && this.dragDist < 7 && !this.is2DMode) {
+            this.handleClick();
+          }
+          this.isDragging = false;
+        });
+
+        dom.addEventListener("wheel", (e) => {
+          if (this.is2DMode) return;
+          this.desiredSpherical.radius = Math.max(7, Math.min(68, this.desiredSpherical.radius + e.deltaY * 0.025));
+        }, { passive: true });
+
+        window.addEventListener("keydown", (e) => {
+          if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+          this.keys[e.code] = true;
+          if (e.code === "Escape") {
+            const openModal = document.querySelector("#project-modal:not(.hidden), #admin-modal:not(.hidden), #gallery-modal:not(.hidden), #about-modal:not(.hidden), #contact-modal:not(.hidden)");
+            if (openModal) {
+              openModal.classList.add("hidden");
+            } else {
+              toggleMenuModal();
+            }
+          }
+        });
+
+        window.addEventListener("keyup", (e) => {
+          this.keys[e.code] = false;
+        });
+      },
+
+      checkHover(clientX, clientY) {
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
+        const tip = document.getElementById("hover-tooltip");
+        if (hits.length > 0) {
+          const obj = hits[0].object;
+          this.hoveredObj = obj;
+          this.renderer.domElement.style.cursor = "pointer";
+          document.getElementById("hover-tooltip-title").textContent = obj.userData.label || "";
+          document.getElementById("hover-tooltip-sub").textContent = obj.userData.sub || "";
+          tip.style.left = clientX + "px";
+          tip.style.top = clientY + "px";
+          tip.classList.remove("hidden", "opacity-0");
+        } else {
+          this.hoveredObj = null;
+          this.renderer.domElement.style.cursor = "grab";
+          tip.classList.add("opacity-0");
+        }
+      },
+
+      handleClick() {
+        this.raycaster.setFromCamera(this.pointer, this.camera);
+        const hits = this.raycaster.intersectObjects(this.interactiveMeshes, false);
+        if (hits.length === 0) return;
+        const data = hits[0].object.userData;
+        if (data.type === "core") {
+          this.focusCore();
+          document.getElementById("about-modal").classList.remove("hidden");
+        } else if (data.type === "world") {
+          this.focusWorld(data.worldId);
+        } else if (data.type === "project") {
+          AUDIO.playChime(780, 0.14);
+          openProjectModal(data.projectId);
+        }
+      }
+    };
+
+    /* =====================================================================
+       7. UI RENDERERS & MODAL CONTROLLERS
+       ===================================================================== */
+    let currentProjectId = null;
+
+    function syncBrandUI() {
+      const b = STORE.data.brand;
+      document.getElementById("intro-title").textContent = b.brandTitle;
+      document.getElementById("intro-tagline").textContent = b.tagline;
+      document.getElementById("intro-sub").textContent = b.secondaryTagline;
+      document.getElementById("fb-brand-title").textContent = b.brandTitle;
+      document.getElementById("fb-brand-tagline").textContent = b.tagline;
+      document.getElementById("about-description").textContent = b.aboutText;
+      document.getElementById("about-secondary-tagline").textContent = b.secondaryTagline;
+    }
+
+    function renderDockAndDirectory() {
+      const dock = document.getElementById("bottom-dock");
+      const menuGrid = document.getElementById("menu-worlds-grid");
+      const galleryFilter = document.getElementById("gallery-filter");
+      const fbFilter = document.getElementById("fb-filter-cat");
+      const inqService = document.getElementById("inquiry-service");
+      const apfCat = document.getElementById("apf-category");
+
+      dock.innerHTML = `<button data-dock-id="core" class="dock-btn world-pill-active px-3 py-1.5 rounded-xl border border-transparent text-[11px] font-semibold text-slate-300 hover:text-white whitespace-nowrap transition flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Core</button>`;
+      menuGrid.innerHTML = "";
+      [galleryFilter, fbFilter].forEach(sel => {
+        sel.innerHTML = `<option value="all">All Worlds</option>`;
+      });
+      inqService.innerHTML = `<option value="General Inquiry">Integrated DigiWork Ecosystem</option>`;
+      apfCat.innerHTML = "";
+
+      STORE.data.worlds.forEach(w => {
+        // Dock button
+        const btn = document.createElement("button");
+        btn.className = "dock-btn px-3 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-300 hover:text-white whitespace-nowrap transition flex items-center gap-1.5";
+        btn.dataset.dockId = w.id;
+        btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full" style="background:${w.color}"></span>${w.shortLabel}`;
+        btn.addEventListener("click", () => ENGINE.focusWorld(w.id));
+        dock.appendChild(btn);
+
+        // Menu Directory Card
+        const card = document.createElement("button");
+        card.className = "glass-subtle hover:bg-slate-800/70 rounded-2xl p-4 text-left transition border border-slate-700/40 hover:border-slate-500/70";
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-[0.2em]" style="color:${w.color}">${w.code}</span>
+            <i data-lucide="${w.icon}" class="w-4 h-4 text-slate-300"></i>
+          </div>
+          <div class="text-sm font-bold text-white mb-1">${w.title}</div>
+          <p class="text-[11px] text-slate-400 line-clamp-2">${w.description}</p>
+        `;
+        card.addEventListener("click", () => {
+          document.getElementById("menu-modal").classList.add("hidden");
+          ENGINE.focusWorld(w.id);
+        });
+        menuGrid.appendChild(card);
+
+        // Select options
+        [galleryFilter, fbFilter].forEach(sel => {
+          const opt = document.createElement("option");
+          opt.value = w.id; opt.textContent = w.title;
+          sel.appendChild(opt);
+        });
+        const optInq = document.createElement("option");
+        optInq.value = w.title; optInq.textContent = w.title;
+        inqService.appendChild(optInq);
+
+        const optApf = document.createElement("option");
+        optApf.value = w.id; optApf.textContent = `${w.code} — ${w.title}`;
+        apfCat.appendChild(optApf);
+      });
+
+      dock.querySelector('[data-dock-id="core"]').addEventListener("click", () => ENGINE.focusCore());
+      lucide.createIcons();
+    }
+
+    function updateDockActive(worldId) {
+      document.querySelectorAll(".dock-btn").forEach(btn => {
+        const isActive = (worldId === null && btn.dataset.dockId === "core") || btn.dataset.dockId === worldId;
+        btn.classList.toggle("world-pill-active", isActive);
+      });
+    }
+
+    function openWorldPanel(worldId) {
+      const w = STORE.getWorld(worldId);
+      if (!w) return;
+      document.getElementById("wp-dot").style.backgroundColor = w.color;
+      document.getElementById("wp-code").textContent = w.code;
+      document.getElementById("wp-title").textContent = w.title;
+      document.getElementById("wp-desc").textContent = w.description;
+
+      const tagsEl = document.getElementById("wp-tags");
+      tagsEl.innerHTML = w.tags.map(t => `<span class="px-2 py-0.5 rounded-md text-[10px] bg-slate-800/90 border border-slate-700/70 text-slate-300">${t}</span>`).join("");
+
+      const projects = STORE.getVisibleProjects(worldId);
+      document.getElementById("wp-count").textContent = projects.length;
+      const listEl = document.getElementById("wp-projects");
+      if (projects.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 glass-subtle rounded-xl p-3 text-center">No visible projects in this world yet. Add one in Admin Dashboard.</div>`;
+      } else {
+        listEl.innerHTML = projects.map(p => {
+          const thumb = p.mainImage || generateProjectCardDataURL(p, w);
+          return `
+            <button data-open-proj="${p.id}" class="w-full text-left glass-subtle hover:bg-slate-800/75 rounded-xl p-2.5 flex items-center gap-3 transition border border-slate-700/40">
+              <img src="${thumb}" alt="" class="w-16 h-11 object-cover rounded-lg border border-slate-700/60 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-white truncate">${p.title}</div>
+                <div class="text-[10px] text-slate-400 truncate">${p.year || "2026"} • ${(p.tags || []).slice(0, 2).join(", ")}</div>
+              </div>
+            </button>
+          `;
+        }).join("");
+        listEl.querySelectorAll("[data-open-proj]").forEach(btn => {
+          btn.addEventListener("click", () => openProjectModal(btn.dataset.openProj));
+        });
+      }
+
+      document.getElementById("world-panel").classList.remove("translate-x-[120%]");
+    }
+
+    function closeWorldPanel() {
+      document.getElementById("world-panel").classList.add("translate-x-[120%]");
+    }
+
+    function openProjectModal(projectId) {
+      const p = STORE.data.projects.find(x => x.id === projectId);
+      if (!p) return;
+      currentProjectId = p.id;
+      const w = STORE.getWorld(p.category);
+      document.getElementById("pm-badge").textContent = w ? w.title : p.category;
+      document.getElementById("pm-badge").style.borderColor = w ? w.color + "66" : "";
+      document.getElementById("pm-badge").style.color = w ? w.color : "";
+      document.getElementById("pm-year").textContent = p.year || "2026";
+      document.getElementById("pm-title").textContent = p.title;
+      document.getElementById("pm-desc").textContent = p.description;
+      document.getElementById("pm-image").src = p.mainImage || generateProjectCardDataURL(p, w);
+      document.getElementById("pm-tags").innerHTML = (p.tags || []).map(t => `<span class="px-2 py-0.5 rounded-md text-[10px] bg-slate-800 border border-slate-700 text-slate-300">${t}</span>`).join("");
+
+      const webBtn = document.getElementById("pm-website-link");
+      if (p.websiteUrl) {
+        webBtn.href = p.websiteUrl;
+        webBtn.classList.remove("hidden"); webBtn.classList.add("flex");
+      } else {
+        webBtn.classList.add("hidden"); webBtn.classList.remove("flex");
+      }
+
+      const vidBtn = document.getElementById("pm-video-link");
+      if (p.videoUrl) {
+        vidBtn.href = p.videoUrl;
+        vidBtn.classList.remove("hidden"); vidBtn.classList.add("flex");
+      } else {
+        vidBtn.classList.add("hidden"); vidBtn.classList.remove("flex");
+      }
+
+      document.getElementById("project-modal").classList.remove("hidden");
+    }
+
+    function navigateProjectModal(delta) {
+      const list = STORE.getVisibleProjects();
+      if (!list.length) return;
+      const idx = list.findIndex(x => x.id === currentProjectId);
+      const next = list[(idx + delta + list.length) % list.length];
+      openProjectModal(next.id);
+    }
+
+    function renderGalleryModal() {
+      const q = document.getElementById("gallery-search").value.trim().toLowerCase();
+      const cat = document.getElementById("gallery-filter").value;
+      const list = STORE.getVisibleProjects(cat).filter(p =>
+        !q || p.title.toLowerCase().includes(q) || p.description.toLowerCase().includes(q) || (p.tags || []).join(" ").toLowerCase().includes(q)
+      );
+      const grid = document.getElementById("gallery-grid");
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center text-sm text-slate-500 py-12">No matching projects found.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(p => {
+        const w = STORE.getWorld(p.category);
+        const img = p.mainImage || generateProjectCardDataURL(p, w);
+        return `
+          <button data-g-proj="${p.id}" class="glass-subtle rounded-2xl overflow-hidden text-left border border-slate-700/40 hover:border-blue-400/60 transition group">
+            <div class="aspect-[16/10] bg-slate-950 overflow-hidden">
+              <img src="${img}" alt="" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            </div>
+            <div class="p-3.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:${w ? w.color : '#60a5fa'}">${w ? w.shortLabel : p.category} • ${p.year || "2026"}</div>
+              <div class="text-sm font-bold text-white truncate">${p.title}</div>
+              <p class="text-xs text-slate-400 line-clamp-2 mt-1">${p.description}</p>
+            </div>
+          </button>
+        `;
+      }).join("");
+      grid.querySelectorAll("[data-g-proj]").forEach(btn => {
+        btn.addEventListener("click", () => openProjectModal(btn.dataset.gProj));
+      });
+    }
+
+    function renderCapabilities() {
+      const grid = document.getElementById("capabilities-grid");
+      grid.innerHTML = CAPABILITIES_LIST.map((c, i) => `
+        <div class="glass-subtle rounded-xl p-3.5 flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-slate-800/90 border border-slate-700/70 flex items-center justify-center shrink-0">
+            <i data-lucide="${c.icon}" class="w-4 h-4 text-cyan-400"></i>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-white">${String(i + 1).padStart(2, "0")}. ${c.title}</div>
+            <p class="text-[11px] text-slate-400 mt-0.5 leading-relaxed">${c.desc}</p>
+          </div>
+        </div>
+      `).join("");
+      lucide.createIcons();
+    }
+
+    function renderContactChannels() {
+      const c = STORE.data.contact;
+      const el = document.getElementById("contact-channels");
+      const items = [];
+      if (c.website) items.push({ label: "Website", val: c.website, href: c.website, icon: "globe" });
+      if (c.email) items.push({ label: "Email", val: c.email, href: `mailto:${c.email}`, icon: "mail" });
+      if (c.whatsapp) items.push({ label: "WhatsApp", val: `+${c.whatsapp.replace(/\D/g, "")}`, href: `https://wa.me/${c.whatsapp.replace(/\D/g, "")}`, icon: "message-circle" });
+      if (c.social) items.push({ label: "Social Media", val: c.social, href: c.social, icon: "share-2" });
+
+      if (items.length === 0) {
+        el.innerHTML = `<div class="glass-subtle rounded-xl p-3.5 text-slate-400 border border-amber-500/20">No direct contact channels configured yet. Add official Website, Email, WhatsApp, or Social URLs inside <strong>Admin → Contact & Inquiries</strong>.</div>`;
+      } else {
+        el.innerHTML = items.map(it => `
+          <a href="${it.href}" target="_blank" rel="noopener noreferrer" class="glass-subtle hover:bg-slate-800/70 rounded-xl p-3 flex items-center gap-3 transition border border-slate-700/40">
+            <i data-lucide="${it.icon}" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <div class="min-w-0">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">${it.label}</div>
+              <div class="text-xs text-white truncate">${it.val}</div>
+            </div>
+          </a>
+        `).join("");
+      }
+      lucide.createIcons();
+    }
+
+    function render2DFallback() {
+      const wg = document.getElementById("fb-worlds-grid");
+      wg.innerHTML = STORE.data.worlds.map(w => `
+        <button data-fb-world="${w.id}" class="glass-panel rounded-2xl p-5 text-left border border-slate-700/40 hover:border-slate-500 transition">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-[0.22em]" style="color:${w.color}">${w.code}</span>
+            <i data-lucide="${w.icon}" class="w-4 h-4 text-slate-300"></i>
+          </div>
+          <h3 class="text-base font-bold text-white mb-1">${w.title}</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">${w.description}</p>
+        </button>
+      `).join("");
+      wg.querySelectorAll("[data-fb-world]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("fb-filter-cat").value = btn.dataset.fbWorld;
+          render2DProjects();
+        });
+      });
+      render2DProjects();
+      lucide.createIcons();
+    }
+
+    function render2DProjects() {
+      const cat = document.getElementById("fb-filter-cat").value;
+      const list = STORE.getVisibleProjects(cat);
+      const grid = document.getElementById("fb-projects-grid");
+      grid.innerHTML = list.map(p => {
+        const w = STORE.getWorld(p.category);
+        const img = p.mainImage || generateProjectCardDataURL(p, w);
+        return `
+          <button data-fb-proj="${p.id}" class="glass-panel rounded-2xl overflow-hidden text-left border border-slate-700/40 hover:border-blue-400/50 transition">
+            <img src="${img}" alt="" class="w-full h-44 object-cover" />
+            <div class="p-4">
+              <div class="text-[10px] font-bold uppercase tracking-wider mb-1" style="color:${w ? w.color : '#60a5fa'}">${w ? w.shortLabel : p.category} • ${p.year || "2026"}</div>
+              <div class="text-sm font-bold text-white">${p.title}</div>
+              <p class="text-xs text-slate-400 mt-1 line-clamp-2">${p.description}</p>
+            </div>
+          </button>
+        `;
+      }).join("");
+      grid.querySelectorAll("[data-fb-proj]").forEach(btn => {
+        btn.addEventListener("click", () => openProjectModal(btn.dataset.fbProj));
+      });
+    }
+
+    /* =====================================================================
+       8. ADMIN CMS CONTROLLER
+       ===================================================================== */
+    let adminUnlocked = false;
+
+    function renderAdminDashboard() {
+      // Projects list
+      const list = [...STORE.data.projects].sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+      document.getElementById("admin-proj-count").textContent = list.length;
+      const container = document.getElementById("admin-proj-list");
+      container.innerHTML = list.map(p => {
+        const w = STORE.getWorld(p.category);
+        return `
+          <div class="glass-subtle rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 border border-slate-700/40">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full" style="background:${w ? w.color : '#60a5fa'}"></span>
+                <span class="text-xs font-bold text-white truncate">${p.title}</span>
+                ${p.featured ? `<span class="px-1.5 py-0.5 text-[9px] uppercase rounded bg-amber-500/20 text-amber-300">Featured</span>` : ""}
+                ${!p.visible ? `<span class="px-1.5 py-0.5 text-[9px] uppercase rounded bg-slate-700 text-slate-300">Hidden</span>` : ""}
+              </div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${w ? w.title : p.category} • ${p.year || "2026"} • Order #${p.displayOrder || 0}</div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-admin-vis="${p.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-200">${p.visible ? "Hide" : "Show"}</button>
+              <button data-admin-edit="${p.id}" class="px-2 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 text-[10px] text-blue-200">Edit</button>
+              <button data-admin-del="${p.id}" class="px-2 py-1 rounded-lg bg-red-600/25 hover:bg-red-600/45 text-[10px] text-red-200">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-admin-vis]").forEach(b => b.addEventListener("click", () => {
+        const p = STORE.data.projects.find(x => x.id === b.dataset.adminVis);
+        if (p) { p.visible = !p.visible; STORE.save(); ENGINE.rebuildDisplays(); renderAdminDashboard(); }
+      }));
+
+      container.querySelectorAll("[data-admin-edit]").forEach(b => b.addEventListener("click", () => {
+        const p = STORE.data.projects.find(x => x.id === b.dataset.adminEdit);
+        if (!p) return;
+        const form = document.getElementById("admin-proj-form");
+        document.getElementById("apf-heading").textContent = "Edit Project";
+        form.id.value = p.id;
+        form.title.value = p.title;
+        form.category.value = p.category;
+        form.description.value = p.description;
+        form.year.value = p.year || "2026";
+        form.websiteUrl.value = p.websiteUrl || "";
+        form.videoUrl.value = p.videoUrl || "";
+        form.mainImage.value = p.mainImage || "";
+        form.tags.value = (p.tags || []).join(", ");
+        form.featured.checked = !!p.featured;
+        form.visible.checked = p.visible !== false;
+        form.classList.remove("hidden");
+      }));
+
+      container.querySelectorAll("[data-admin-del]").forEach(b => b.addEventListener("click", () => {
+        STORE.data.projects = STORE.data.projects.filter(x => x.id !== b.dataset.adminDel);
+        STORE.save();
+        ENGINE.rebuildDisplays();
+        renderAdminDashboard();
+        showToast("Project removed from universe", "warn");
+      }));
+
+      // Brand form
+      const bf = document.getElementById("admin-brand-form");
+      bf.brandTitle.value = STORE.data.brand.brandTitle;
+      bf.tagline.value = STORE.data.brand.tagline;
+      bf.secondaryTagline.value = STORE.data.brand.secondaryTagline;
+      bf.aboutText.value = STORE.data.brand.aboutText;
+
+      // Worlds editor
+      const we = document.getElementById("admin-worlds-editor");
+      we.innerHTML = STORE.data.worlds.map(w => `
+        <div class="glass-subtle rounded-xl p-3 space-y-2 border border-slate-700/40">
+          <div class="text-[10px] font-bold uppercase tracking-wider" style="color:${w.color}">${w.code}</div>
+          <input data-we-title="${w.id}" value="${w.title}" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white" />
+          <textarea data-we-desc="${w.id}" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-300">${w.description}</textarea>
+          <button data-we-save="${w.id}" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-semibold text-white">Update World</button>
+        </div>
+      `).join("");
+      we.querySelectorAll("[data-we-save]").forEach(btn => btn.addEventListener("click", () => {
+        const id = btn.dataset.weSave;
+        const w = STORE.getWorld(id);
+        if (!w) return;
+        w.title = we.querySelector(`[data-we-title="${id}"]`).value.trim() || w.title;
+        w.description = we.querySelector(`[data-we-desc="${id}"]`).value.trim() || w.description;
+        STORE.save();
+        renderDockAndDirectory();
+        if (ENGINE.activeWorldId === id) openWorldPanel(id);
+        showToast(`${w.code} updated`, "success");
+      }));
+
+      // Contact form
+      const cf = document.getElementById("admin-contact-form");
+      cf.website.value = STORE.data.contact.website || "";
+      cf.email.value = STORE.data.contact.email || "";
+      cf.whatsapp.value = STORE.data.contact.whatsapp || "";
+      cf.social.value = STORE.data.contact.social || "";
+
+      // Inquiries list
+      const inqEl = document.getElementById("admin-inquiries-list");
+      if (STORE.data.inquiries.length === 0) {
+        inqEl.innerHTML = `<div class="text-xs text-slate-500 glass-subtle rounded-xl p-4 text-center">No inquiries submitted yet.</div>`;
+      } else {
+        inqEl.innerHTML = STORE.data.inquiries.map(inq => `
+          <div class="glass-subtle rounded-xl p-3 text-xs space-y-1 border border-slate-700/40">
+            <div class="flex items-center justify-between">
+              <strong class="text-white">${inq.name}</strong>
+              <span class="text-[10px] text-slate-400">${inq.date}</span>
+            </div>
+            <div class="text-[11px] text-cyan-300">${inq.email} • ${inq.service}</div>
+            <p class="text-slate-300">${inq.message}</p>
+          </div>
+        `).join("");
+      }
+    }
+
+    function toggleMenuModal() {
+      document.getElementById("menu-modal").classList.toggle("hidden");
+    }
+
+    /* =====================================================================
+       9. WIRE ALL EVENT LISTENERS & BOOTSTRAP
+       ===================================================================== */
+    function bindUIEvents() {
+      // Intro CTA
+      document.getElementById("btn-explore").addEventListener("click", () => {
+        const intro = document.getElementById("intro-overlay");
+        intro.classList.add("opacity-0", "pointer-events-none");
+        setTimeout(() => intro.classList.add("hidden"), 700);
+        AUDIO.setEnabled(true);
+        AUDIO.playChime(520, 0.25);
+        ENGINE.focusCore();
+      });
+
+      document.getElementById("btn-intro-2d").addEventListener("click", () => {
+        document.getElementById("intro-overlay").classList.add("hidden");
+        ENGINE.switchTo2D(true);
+      });
+
+      // Top HUD
+      document.getElementById("btn-hud-core").addEventListener("click", () => ENGINE.focusCore());
+      document.getElementById("btn-open-about").addEventListener("click", () => document.getElementById("about-modal").classList.remove("hidden"));
+      document.getElementById("btn-open-contact").addEventListener("click", () => {
+        renderContactChannels();
+        document.getElementById("contact-modal").classList.remove("hidden");
+      });
+      document.getElementById("btn-open-admin").addEventListener("click", () => {
+        document.getElementById("admin-modal").classList.remove("hidden");
+        if (adminUnlocked) renderAdminDashboard();
+      });
+      document.getElementById("btn-audio-toggle").addEventListener("click", () => AUDIO.setEnabled(!AUDIO.enabled));
+      document.getElementById("btn-toggle-mode").addEventListener("click", () => ENGINE.switchTo2D(!ENGINE.is2DMode));
+      document.getElementById("btn-switch-3d").addEventListener("click", () => ENGINE.switchTo2D(false));
+      document.getElementById("btn-open-menu").addEventListener("click", toggleMenuModal);
+
+      // World Panel
+      document.getElementById("btn-close-world-panel").addEventListener("click", closeWorldPanel);
+      document.getElementById("btn-wp-core").addEventListener("click", () => ENGINE.focusCore());
+      document.getElementById("btn-wp-prev").addEventListener("click", () => {
+        const idx = STORE.data.worlds.findIndex(w => w.id === ENGINE.activeWorldId);
+        const prev = STORE.data.worlds[(idx - 1 + 6) % 6];
+        ENGINE.focusWorld(prev.id);
+      });
+      document.getElementById("btn-wp-next").addEventListener("click", () => {
+        const idx = STORE.data.worlds.findIndex(w => w.id === ENGINE.activeWorldId);
+        const next = STORE.data.worlds[(idx + 1) % 6];
+        ENGINE.focusWorld(next.id);
+      });
+
+      // Menu modal close & nav buttons
+      document.getElementById("btn-close-menu").addEventListener("click", () => document.getElementById("menu-modal").classList.add("hidden"));
+      document.querySelectorAll("[data-nav-action]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.getElementById("menu-modal").classList.add("hidden");
+          const act = btn.dataset.navAction;
+          if (act === "core") ENGINE.focusCore();
+          else if (act === "gallery") { renderGalleryModal(); document.getElementById("gallery-modal").classList.remove("hidden"); }
+          else if (act === "about") document.getElementById("about-modal").classList.remove("hidden");
+          else if (act === "contact") { renderContactChannels(); document.getElementById("contact-modal").classList.remove("hidden"); }
+        });
+      });
+
+      document.getElementById("audio-volume-slider").addEventListener("input", (e) => AUDIO.setVolume(e.target.value));
+      document.getElementById("quality-select").addEventListener("change", (e) => ENGINE.setQuality(e.target.value));
+
+      // Modals close buttons
+      document.getElementById("btn-close-project").addEventListener("click", () => document.getElementById("project-modal").classList.add("hidden"));
+      document.getElementById("btn-pm-prev").addEventListener("click", () => navigateProjectModal(-1));
+      document.getElementById("btn-pm-next").addEventListener("click", () => navigateProjectModal(1));
+      document.getElementById("btn-close-gallery").addEventListener("click", () => document.getElementById("gallery-modal").classList.add("hidden"));
+      document.getElementById("gallery-search").addEventListener("input", renderGalleryModal);
+      document.getElementById("gallery-filter").addEventListener("change", renderGalleryModal);
+      document.getElementById("fb-filter-cat").addEventListener("change", render2DProjects);
+      document.getElementById("btn-close-about").addEventListener("click", () => document.getElementById("about-modal").classList.add("hidden"));
+      document.getElementById("btn-close-contact").addEventListener("click", () => document.getElementById("contact-modal").classList.add("hidden"));
+      document.getElementById("btn-close-admin").addEventListener("click", () => document.getElementById("admin-modal").classList.add("hidden"));
+
+      // Inquiry form submit
+      document.getElementById("inquiry-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        STORE.data.inquiries.unshift({
+          id: "inq-" + Date.now(),
+          name: fd.get("name"),
+          email: fd.get("email"),
+          service: fd.get("service"),
+          message: fd.get("message"),
+          date: new Date().toLocaleString()
+        });
+        STORE.save();
+        e.target.reset();
+        showToast("Inquiry saved locally & ready in Admin Dashboard", "success");
+        document.getElementById("contact-modal").classList.add("hidden");
+      });
+
+      // Admin login
+      document.getElementById("btn-admin-login").addEventListener("click", () => {
+        const val = document.getElementById("admin-passcode-input").value.trim();
+        if (val === "geojeriFio1") {
+          adminUnlocked = true;
+          document.getElementById("admin-auth-view").classList.add("hidden");
+          document.getElementById("admin-workspace").classList.remove("hidden");
+          renderAdminDashboard();
+          showToast("CMS Unlocked", "success");
+        } else {
+          document.getElementById("admin-auth-error").classList.remove("hidden");
+        }
+      });
+
+      // Admin tabs
+      document.querySelectorAll(".admin-tab").forEach(tab => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll(".admin-tab").forEach(t => {
+            t.classList.remove("border-blue-500", "text-white");
+            t.classList.add("border-transparent", "text-slate-400");
+          });
+          tab.classList.add("border-blue-500", "text-white");
+          tab.classList.remove("border-transparent", "text-slate-400");
+          document.querySelectorAll(".admin-tab-pane").forEach(p => p.classList.add("hidden"));
+          document.getElementById("tab-" + tab.dataset.adminTab).classList.remove("hidden");
+        });
+      });
+
+      // Admin New / Edit project
+      document.getElementById("btn-admin-new-proj").addEventListener("click", () => {
+        const form = document.getElementById("admin-proj-form");
+        form.reset();
+        form.id.value = "";
+        form.visible.checked = true;
+        document.getElementById("apf-heading").textContent = "Add New Project";
+        form.classList.remove("hidden");
+      });
+
+      document.getElementById("btn-apf-cancel").addEventListener("click", () => {
+        document.getElementById("admin-proj-form").classList.add("hidden");
+      });
+
+      document.getElementById("apf-file-upload").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          document.getElementById("admin-proj-form").mainImage.value = reader.result;
+          showToast("Image loaded — click Save Project to apply", "info");
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById("admin-proj-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const id = form.id.value || ("p-" + Date.now());
+        const existing = STORE.data.projects.find(x => x.id === id);
+        const record = {
+          id,
+          title: form.title.value.trim(),
+          category: form.category.value,
+          description: form.description.value.trim(),
+          year: form.year.value.trim() || "2026",
+          websiteUrl: form.websiteUrl.value.trim(),
+          videoUrl: form.videoUrl.value.trim(),
+          mainImage: form.mainImage.value.trim(),
+          tags: form.tags.value.split(",").map(s => s.trim()).filter(Boolean),
+          featured: form.featured.checked,
+          visible: form.visible.checked,
+          displayOrder: existing ? existing.displayOrder : STORE.data.projects.length + 1
+        };
+        if (existing) Object.assign(existing, record);
+        else STORE.data.projects.push(record);
+        STORE.save();
+        ENGINE.rebuildDisplays();
+        form.classList.add("hidden");
+        renderAdminDashboard();
+        showToast("Project saved & 3D displays updated", "success");
+      });
+
+      // Brand save
+      document.getElementById("admin-brand-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const f = e.target;
+        STORE.data.brand.brandTitle = f.brandTitle.value.trim() || "DIGIWORK";
+        STORE.data.brand.tagline = f.tagline.value.trim();
+        STORE.data.brand.secondaryTagline = f.secondaryTagline.value.trim();
+        STORE.data.brand.aboutText = f.aboutText.value.trim();
+        STORE.save();
+        syncBrandUI();
+        showToast("Brand identity updated", "success");
+      });
+
+      // Contact save
+      document.getElementById("admin-contact-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const f = e.target;
+        STORE.data.contact.website = f.website.value.trim();
+        STORE.data.contact.email = f.email.value.trim();
+        STORE.data.contact.whatsapp = f.whatsapp.value.trim();
+        STORE.data.contact.social = f.social.value.trim();
+        STORE.save();
+        renderContactChannels();
+        showToast("Contact information saved", "success");
+      });
+
+      // Export JSON Backup
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(STORE.data, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `digiwork-neural-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("JSON backup downloaded", "success");
+      });
+
+      // Import JSON Backup
+      document.getElementById("input-import-json").addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed.worlds || !parsed.projects) throw new Error("Invalid schema");
+            STORE.data = parsed;
+            STORE.save();
+            syncBrandUI();
+            renderDockAndDirectory();
+            ENGINE.rebuildDisplays();
+            renderAdminDashboard();
+            showToast("Backup restored successfully", "success");
+          } catch (err) {
+            showToast("Invalid JSON backup file", "error");
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Reset Defaults
+      document.getElementById("btn-reset-defaults").addEventListener("click", () => {
+        STORE.reset();
+        syncBrandUI();
+        renderDockAndDirectory();
+        ENGINE.rebuildDisplays();
+        renderAdminDashboard();
+        showToast("Universe reset to initial configuration", "warn");
+      });
+    }
+
+    const I18N = {
+      en: {
+        tagline: "Where Creativity Meets Intelligence.",
+        secondaryTagline: "Design. Develop. Connect. Automate. Evolve.",
+        aboutText: "DigiWork is a creative digital solutions team passionate about bringing ideas to life. We specialize in Content Creation & Video Editing, Graphic Design & Motion Graphics, Web Development, Apps & Software Solutions, and Forward Deployed Engineering (FDE). Let's create something amazing together!",
+        explore: "Explore DigiWork",
+        mode2d: "2D Portfolio Mode",
+        capabilities: "Capabilities",
+        contact: "Contact",
+        admin: "Admin",
+        contactTitle: "Contact DigiWork",
+        submitInquiry: "Transmit Inquiry",
+        cmsTitle: "DigiWork Content Management System",
+        cmsSub: "Live edits sync immediately with the 3D Neural Universe & persist locally",
+        cmsAuthTitle: "Administrator Access",
+        cmsAuthBtn: "Unlock CMS Dashboard",
+        cmsTabProjects: "Projects Manager",
+        cmsTabContent: "Brand & Worlds",
+        cmsTabContact: "Contact & Inquiries",
+        cmsTabData: "Backup & Firebase",
+        cmsNewProj: "Add New Project"
+      },
+      id: {
+        tagline: "Tempat Kreativitas Bertemu Kecerdasan.",
+        secondaryTagline: "Desain. Kembangkan. Hubungkan. Otomatisasi. Berevolusi.",
+        aboutText: "DigiWork adalah tim solusi digital kreatif yang bersemangat mewujudkan berbagai ide menjadi nyata. Kami berspesialisasi dalam Pembuatan Konten & Editing Video, Desain Grafis & Motion Graphics, Pengembangan Web, Aplikasi & Solusi Software, serta Forward Deployed Engineering (FDE). Mari ciptakan sesuatu yang luar biasa bersama!",
+        explore: "Jelajahi DigiWork",
+        mode2d: "Mode Portofolio 2D",
+        capabilities: "Kapabilitas",
+        contact: "Kontak",
+        admin: "Admin",
+        contactTitle: "Hubungi DigiWork",
+        submitInquiry: "Kirim Pesan",
+        cmsTitle: "Sistem Manajemen Konten DigiWork",
+        cmsSub: "Perubahan langsung tersinkronisasi ke 3D Neural Universe & tersimpan lokal",
+        cmsAuthTitle: "Akses Administrator",
+        cmsAuthBtn: "Buka Dashboard CMS",
+        cmsTabProjects: "Kelola Proyek",
+        cmsTabContent: "Brand & Dunia",
+        cmsTabContact: "Kontak & Pesan",
+        cmsTabData: "Backup & Firebase",
+        cmsNewProj: "Tambah Proyek Baru"
+      },
+      ja: {
+        tagline: "創造性と知性が出会う場所。",
+        secondaryTagline: "デザイン・開発・連携・自動化・進化。",
+        aboutText: "DigiWorkはアイデアを形にすることに情熱を注ぐクリエイティブなデジタルソリューションチームです。コンテンツ制作・動画編集、グラフィックデザイン・モーショングラフィックス、Web・アプリ・ソフトウェア開発、そしてフォワードデプロイドエンジニアリング (FDE) を専門としています。一緒に素晴らしいものを作りましょう！",
+        explore: "DigiWorkを探索",
+        mode2d: "2Dポートフォリオ",
+        capabilities: "サービス一覧",
+        contact: "お問い合わせ",
+        admin: "管理",
+        contactTitle: "DigiWorkへのお問い合わせ",
+        submitInquiry: "送信する",
+        cmsTitle: "DigiWork コンテンツ管理システム",
+        cmsSub: "編集内容は即座に3Dユニバースに反映されローカルに保存されます",
+        cmsAuthTitle: "管理者アクセス",
+        cmsAuthBtn: "CMSダッシュボードを開く",
+        cmsTabProjects: "プロジェクト管理",
+        cmsTabContent: "ブランド・ワールド",
+        cmsTabContact: "連絡先・お問い合わせ",
+        cmsTabData: "バックアップ・Firebase",
+        cmsNewProj: "新規プロジェクト追加"
+      },
+      zh: {
+        tagline: "创意与智能的交汇之处。",
+        secondaryTagline: "设计 · 开发 · 连接 · 自动化 · 进化。",
+        aboutText: "DigiWork 是一支热衷于将创意变为现实的数字解决方案团队。我们专注于内容创作与视频剪辑、平面设计与动态图形、网站开发、应用程序与软件解决方案以及前置部署工程 (FDE)。让我们一起创造精彩的作品吧！",
+        explore: "探索 DigiWork",
+        mode2d: "2D 作品集模式",
+        capabilities: "核心能力",
+        contact: "联系我们",
+        admin: "管理",
+        contactTitle: "联系 DigiWork",
+        submitInquiry: "发送咨询",
+        cmsTitle: "DigiWork 内容管理系统",
+        cmsSub: "实时编辑将立即同步到 3D 宇宙并保存在本地",
+        cmsAuthTitle: "管理员访问",
+        cmsAuthBtn: "解锁 CMS 控制台",
+        cmsTabProjects: "项目管理",
+        cmsTabContent: "品牌与世界",
+        cmsTabContact: "联系方式与咨询",
+        cmsTabData: "备份与 Firebase",
+        cmsNewProj: "添加新项目"
+      },
+      ru: {
+        tagline: "Где креативность встречается с интеллектом.",
+        secondaryTagline: "Дизайн. Разработка. Интеграция. Автоматизация. Эволюция.",
+        aboutText: "DigiWork — креативная команда цифровых решений, которая с увлечением воплощает идеи в жизнь. Мы специализируемся на создании контента и видеомонтаже, графическом и моушн-дизайне, веб-разработке, создании приложений и ПО, а также Forward Deployed Engineering (FDE). Давайте создадим что-нибудь потрясающее вместе!",
+        explore: "Исследовать DigiWork",
+        mode2d: "2D-портфолио",
+        capabilities: "Услуги",
+        contact: "Контакты",
+        admin: "Админ",
+        contactTitle: "Связаться с DigiWork",
+        submitInquiry: "Отправить запрос",
+        cmsTitle: "Система управления контентом DigiWork",
+        cmsSub: "Изменения сразу синхронизируются с 3D-вселенной и сохраняются локально",
+        cmsAuthTitle: "Доступ администратора",
+        cmsAuthBtn: "Открыть панель CMS",
+        cmsTabProjects: "Проекты",
+        cmsTabContent: "Бренд и миры",
+        cmsTabContact: "Контакты и запросы",
+        cmsTabData: "Резервная копия и Firebase",
+        cmsNewProj: "Добавить проект"
+      }
+    };
+
+    function applyLanguage(lang, notify = false) {
+      const t = I18N[lang] || I18N.en;
+      document.documentElement.lang = lang;
+      localStorage.setItem("digiwork_lang", lang);
+      const switcher = document.getElementById("lang-switcher");
+      if (switcher) switcher.value = lang;
+      const introSwitcher = document.getElementById("intro-lang-switcher");
+      if (introSwitcher) introSwitcher.value = lang;
+
+      STORE.data.brand.tagline = t.tagline;
+      STORE.data.brand.secondaryTagline = t.secondaryTagline;
+      STORE.data.brand.aboutText = t.aboutText;
+      syncBrandUI();
+
+      const setTxt = (sel, val) => { const el = document.querySelector(sel); if (el) el.textContent = val; };
+      setTxt("#btn-explore span", t.explore);
+      setTxt("#btn-intro-2d", t.mode2d);
+      setTxt("#btn-open-about span", t.capabilities);
+      setTxt("#btn-open-contact span", t.contact);
+      setTxt("#btn-open-admin span", t.admin);
+      setTxt("#contact-modal h2", t.contactTitle);
+      setTxt("#inquiry-form button[type='submit']", t.submitInquiry);
+      setTxt("#admin-modal h2", t.cmsTitle);
+      setTxt("#admin-modal h2 + p", t.cmsSub);
+      setTxt("#admin-auth-view h3", t.cmsAuthTitle);
+      setTxt("#btn-admin-login", t.cmsAuthBtn);
+      setTxt("[data-admin-tab='projects']", t.cmsTabProjects);
+      setTxt("[data-admin-tab='content']", t.cmsTabContent);
+      setTxt("[data-admin-tab='contact']", t.cmsTabContact);
+      setTxt("[data-admin-tab='data']", t.cmsTabData);
+      setTxt("#btn-admin-new-proj", t.cmsNewProj);
+
+      if (notify) showToast(`Language: ${lang.toUpperCase()}`, "info");
+    }
+
+    // Boot Application
+    window.addEventListener("load", () => {
+      syncBrandUI();
+      renderDockAndDirectory();
+      renderCapabilities();
+      renderContactChannels();
+      bindUIEvents();
+      const savedLang = localStorage.getItem("digiwork_lang") || "en";
+      applyLanguage(savedLang, false);
+      const switcher = document.getElementById("lang-switcher");
+      if (switcher) switcher.addEventListener("change", (e) => applyLanguage(e.target.value, true));
+      const introSwitcher = document.getElementById("intro-lang-switcher");
+      if (introSwitcher) introSwitcher.addEventListener("change", (e) => applyLanguage(e.target.value, true));
+      ENGINE.init();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+
+</html>
