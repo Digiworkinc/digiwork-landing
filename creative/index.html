@@ -1,0 +1,3874 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Penjelajah Tropis — Hutan Belantara 8x + Sungai &amp; Satwa Liar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #bfd6b8;
+      color: #241b15;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .hud-title {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      background: rgba(252, 248, 238, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(36, 48, 28, 0.16);
+      border-radius: 14px;
+      padding: 9px 13px;
+      box-shadow: 0 8px 24px rgba(28, 42, 22, 0.12);
+      max-width: min(295px, calc(100vw - 140px));
+      pointer-events: none;
+    }
+
+    .hud-step {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #1f6b56;
+      background: #d7f5ea;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    .hud-title h1 {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #1f281b;
+    }
+
+    .hud-status {
+      font-size: 11px;
+      color: #4f6246;
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .camp-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px solid rgba(36, 48, 28, 0.12);
+      font-size: 10px;
+      font-weight: 700;
+      color: #3a3126;
+    }
+
+    .camp-pill {
+      background: #f3ece0;
+      border: 1px solid rgba(36, 48, 28, 0.14);
+      border-radius: 999px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .camp-pill.lit {
+      background: #ffe4c2;
+      color: #b84a0b;
+      border-color: #e68c44;
+    }
+
+    .camp-pill.done {
+      background: #dcf2dc;
+      color: #1f5c2d;
+      border-color: #72b07d;
+    }
+
+    /* Cinematic Vignette & Letterbox Bars */
+    .cine-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(8, 12, 10, 0.34) 100%);
+      z-index: 8;
+      transition: background 0.5s ease;
+    }
+
+    body.cinematic .cine-vignette {
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(6, 9, 14, 0.52) 100%);
+    }
+
+    .cine-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0;
+      background: #08090c;
+      z-index: 25;
+      pointer-events: none;
+      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cine-bar.top {
+      top: 0;
+    }
+
+    .cine-bar.bot {
+      bottom: 0;
+    }
+
+    body.cinematic .cine-bar {
+      height: 8.5vh;
+    }
+
+    body.cinematic .hud-hint,
+    body.cinematic .story-panel,
+    body.cinematic .minimap-wrap {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    /* Frameless Elegant Movie Title & Static Credits */
+    .cine-card {
+      position: fixed;
+      left: 50%;
+      bottom: calc(8.5vh + 22px);
+      z-index: 30;
+      width: min(720px, calc(100vw - 40px));
+      max-height: calc(80vh - 60px);
+      overflow-y: auto;
+      background: transparent;
+      color: #f8f5ee;
+      border: none;
+      border-radius: 0;
+      padding: 8px 16px;
+      box-shadow: none;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(14px, 1.55vw, 18px);
+      line-height: 1.45;
+      text-align: center;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 26px rgba(0, 0, 0, 0.72);
+      opacity: 0;
+      transform: translate(-50%, 14px);
+      pointer-events: none;
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.cinematic .cine-card {
+      opacity: 1;
+      transform: translate(-50%, 0);
+      pointer-events: auto;
+    }
+
+    .cine-card-title {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(24px, 3.2vw, 38px);
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #f7d98e;
+      margin-bottom: 4px;
+      padding-right: 0;
+      text-shadow: 0 3px 16px rgba(0, 0, 0, 0.95);
+    }
+
+    .cine-card-phone {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(13px, 1.5vw, 17px);
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      color: #f3efe6;
+      margin-bottom: 12px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.92);
+    }
+
+    .cine-card p {
+      margin-bottom: 10px;
+      font-weight: 500;
+      color: #f3efe6;
+      letter-spacing: 0.03em;
+    }
+
+    .cine-card-sub {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(10.5px, 1.1vw, 13px);
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #e3c274;
+      margin: 12px 0 5px;
+    }
+
+    .cine-card ul {
+      list-style: none;
+      margin-bottom: 8px;
+      padding-left: 0;
+    }
+
+    .cine-card li {
+      margin-bottom: 3px;
+      font-weight: 500;
+      color: #faf7f0;
+      letter-spacing: 0.03em;
+    }
+
+    .cine-card a {
+      color: #a8dcff;
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(168, 220, 255, 0.5);
+      word-break: break-word;
+    }
+
+    .cine-card a:hover {
+      color: #f7d98e;
+      border-bottom-color: #f7d98e;
+    }
+
+    .cine-card-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: none;
+      font-size: clamp(13px, 1.4vw, 16px);
+      font-style: italic;
+      font-weight: 500;
+      color: #e8e2d5;
+      letter-spacing: 0.04em;
+    }
+
+    .cine-close-btn {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f1ea;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cine-close-btn:hover {
+      background: rgba(247, 215, 136, 0.22);
+      border-color: #f7d788;
+      color: #f7d788;
+    }
+
+    .cine-close-btn:active {
+      transform: scale(0.94);
+    }
+    }
+
+    .hud-top-right {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+      max-width: 340px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid rgba(36, 48, 28, 0.18);
+      background: rgba(255, 253, 248, 0.9);
+      backdrop-filter: blur(8px);
+      color: #262119;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(28, 42, 22, 0.08);
+    }
+
+    .btn:hover {
+      background: #edf7e8;
+      border-color: #3f8249;
+    }
+
+    .btn.active {
+      background: #2f723c;
+      color: #ffffff;
+      border-color: #1f5229;
+    }
+
+    .btn.warm.active {
+      background: #d96b1f;
+      border-color: #b0500e;
+    }
+
+    /* Compact Mini-map */
+    .minimap-wrap {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: rgba(252, 248, 238, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(36, 48, 28, 0.22);
+      border-radius: 14px;
+      padding: 5px;
+      box-shadow: 0 8px 24px rgba(28, 42, 22, 0.14);
+      pointer-events: none;
+    }
+
+    #minimap {
+      display: block;
+      border-radius: 10px;
+      background: #4e7c44;
+    }
+
+    .minimap-legend {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      font-size: 9px;
+      font-weight: 600;
+      color: #46543e;
+      margin-top: 3px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 2px;
+      vertical-align: middle;
+    }
+
+    .hud-hint {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(252, 248, 238, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(36, 48, 28, 0.14);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #3e4c36;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(28, 42, 22, 0.1);
+    }
+
+    .kbd {
+      display: inline-block;
+      background: #ffffff;
+      border: 1px solid rgba(36, 48, 28, 0.25);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #241b15;
+      margin: 0 2px;
+    }
+
+    /* Touch Controls */
+    .touch-zone {
+      position: fixed;
+      bottom: 20px;
+      z-index: 20;
+      display: none;
+    }
+
+    #joy-wrap {
+      left: 20px;
+      width: 118px;
+      height: 118px;
+      border-radius: 50%;
+      background: rgba(255, 250, 240, 0.28);
+      border: 2px solid rgba(255, 250, 240, 0.65);
+      backdrop-filter: blur(6px);
+      touch-action: none;
+    }
+
+    #joy-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 50px;
+      height: 50px;
+      margin-left: -25px;
+      margin-top: -25px;
+      border-radius: 50%;
+      background: rgba(232, 110, 12, 0.88);
+      border: 2px solid #fff6e8;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      pointer-events: none;
+    }
+
+    #touch-buttons {
+      right: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .t-btn {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 250, 240, 0.85);
+      background: rgba(47, 114, 60, 0.78);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      touch-action: none;
+    }
+
+    .t-btn.run {
+      width: 52px;
+      height: 52px;
+      font-size: 10px;
+      background: rgba(217, 107, 31, 0.78);
+    }
+
+    .t-btn.pressed {
+      transform: scale(0.92);
+      filter: brightness(1.15);
+    }
+
+    /* Story Director Input Bar */
+    .story-panel {
+      position: fixed;
+      bottom: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 290px));
+      min-width: 280px;
+      background: rgba(252, 248, 238, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(36, 48, 28, 0.2);
+      border-radius: 16px;
+      padding: 8px 10px;
+      box-shadow: 0 10px 28px rgba(28, 42, 22, 0.16);
+      z-index: 15;
+    }
+
+    .story-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .story-input {
+      flex: 1;
+      min-width: 0;
+      border: 1.5px solid rgba(36, 48, 28, 0.18);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      color: #241b15;
+      background: #fffdf9;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .story-input:focus {
+      border-color: #d96b1f;
+      box-shadow: 0 0 0 2px rgba(217, 107, 31, 0.16);
+    }
+
+    .story-btn {
+      appearance: none;
+      border: 1.5px solid #b8520d;
+      background: #e06b17;
+      color: #fff;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .story-btn:hover {
+      background: #cb5d10;
+    }
+
+    .story-btn.stop {
+      background: #8f3a2a;
+      border-color: #6f291c;
+    }
+
+    .story-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .story-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .story-chip {
+      appearance: none;
+      border: 1px solid rgba(36, 48, 28, 0.16);
+      background: #f1f6ec;
+      color: #2c4a2e;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .story-chip:hover {
+      background: #dfeed8;
+    }
+
+    .story-status {
+      font-size: 10px;
+      font-weight: 600;
+      color: #b45313;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .story-toggle {
+      display: none;
+    }
+
+    @media (hover: none) and (pointer: coarse),
+    (max-width: 780px) {
+      .story-panel {
+        bottom: auto;
+        top: 64px;
+        left: 12px;
+        right: 112px;
+        transform: none;
+        width: auto;
+        min-width: 0;
+        padding: 6px 8px;
+      }
+
+      .story-input {
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+
+      .story-btn {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
+
+      .story-chips {
+        display: none;
+      }
+
+      .story-status {
+        max-width: 100%;
+      }
+
+      .touch-zone {
+        display: block;
+      }
+
+      #touch-buttons {
+        display: flex;
+      }
+
+      .hud-hint {
+        display: none;
+      }
+
+      .minimap-wrap {
+        bottom: auto;
+        top: 66px;
+        right: 12px;
+        padding: 4px;
+      }
+
+      #minimap {
+        width: 88px;
+        height: 88px;
+      }
+
+      .minimap-legend {
+        display: none;
+      }
+
+      .hud-title {
+        padding: 7px 10px;
+      }
+
+      .hud-title h1 {
+        font-size: 13px;
+      }
+
+      .btn {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <div id="canvas-container"></div>
+  <div class="cine-vignette"></div>
+  <div class="cine-bar top"></div>
+  <div class="cine-bar bot"></div>
+
+  <div class="cine-card" id="cine-card">
+    <button class="cine-close-btn" id="btn-cine-close" title="Keluar dari Mode Sinematik (Esc)"
+      aria-label="Keluar dari Mode Sinematik">✕</button>
+    <div class="cine-card-title">DIGIWORK</div>
+    <div class="cine-card-phone">6287878224307</div>
+    <p>Hello, nice to meet you! 👋</p>
+    <p>I'm from <strong>DigiWork</strong>, a creative digital solutions team passionate about bringing ideas to life.
+    </p>
+    <div class="cine-card-sub">We specialize in:</div>
+    <ul>
+      <li>🎬 Content Creation &amp; Video Editing</li>
+      <li>🎨 Graphic Design &amp; Motion Graphics</li>
+      <li>💻 Web Development, Apps &amp; Software Solutions</li>
+      <li>🤖 Forward Deployed Engineering (FDE)</li>
+    </ul>
+    <div class="cine-card-sub">Here's a little glimpse of what we do:</div>
+    <ul>
+      <li>🌐 Website: <a href="https://digiwork.web.id/agensi/" target="_blank"
+          rel="noopener">https://digiwork.web.id/agensi/</a></li>
+      <li>🎬 TikTok: <a href="https://tiktok.com/@digiwork7" target="_blank"
+          rel="noopener">https://tiktok.com/@digiwork7</a></li>
+      <li>🎨 Creative Portfolio: <a href="https://pin.it/JjSEgWmjZ" target="_blank"
+          rel="noopener">https://pin.it/JjSEgWmjZ</a></li>
+    </ul>
+    <div class="cine-card-footer">
+      Always happy to connect, share ideas, and meet new people. Let's create something amazing together!
+    </div>
+  </div>
+
+  <div class="hud-title">
+    <span class="hud-step">Zona 8x Lebih Luas • Sungai &amp; Satwa</span>
+    <h1>Penjelajah Hutan Belantara</h1>
+    <div class="hud-status" id="hud-state">Diam • (0.0, 2.3) • Darat</div>
+    <div class="camp-bar">
+      <span class="camp-pill" id="stat-wood">🪵 Kayu: 2</span>
+      <span class="camp-pill" id="stat-fire">🔥 Api: Padam</span>
+      <span class="camp-pill" id="stat-house">🏠 Rumah: 0/4</span>
+    </div>
+  </div>
+
+  <div class="hud-top-right">
+    <div class="hud-actions">
+      <button class="btn active" id="btn-auto">Auto: On</button>
+      <button class="btn" id="btn-cine">Sinematik</button>
+      <button class="btn warm" id="btn-mood">Siang</button>
+      <button class="btn active" id="btn-sound">Suara: On</button>
+      <button class="btn" id="btn-reset">Reset</button>
+    </div>
+  </div>
+
+  <div class="minimap-wrap">
+    <canvas id="minimap" width="124" height="124"></canvas>
+    <div class="minimap-legend">
+      <span><i class="dot" style="background:#8a5632"></i>Rusa</span>
+      <span><i class="dot" style="background:#f7f1e1"></i>Kelinci</span>
+      <span><i class="dot" style="background:#e0681e"></i>Rubah</span>
+    </div>
+  </div>
+
+  <div class="hud-hint">
+    <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span>: Jalan
+    • <span class="kbd">Shift</span>: Lari
+    • <span class="kbd">Spasi</span>: Lompat
+    • Geser: Kamera
+    • Scroll: Zoom
+  </div>
+
+  <div class="story-panel" id="story-panel">
+    <div class="story-row">
+      <input type="text" id="story-input" class="story-input"
+        placeholder="Tulis cerita: lari ke jembatan, lompat 2 kali, dekati rusa..." />
+      <button class="story-btn" id="btn-story-run">Jalankan</button>
+      <button class="story-btn stop" id="btn-story-stop" style="display:none;">Stop</button>
+    </div>
+    <div class="story-meta">
+      <div class="story-chips">
+        <button class="story-chip" data-story="lari ke jembatan, lompat 2 kali, lalu sapa">Jembatan &amp; Sapa</button>
+        <button class="story-chip" data-story="jalan ke sungai, lalu dekati rusa dan berputar">Cari Rusa</button>
+        <button class="story-chip" data-story="lari ke kelinci, lompat 3 kali, lalu menari saat senja">Joget
+          Senja</button>
+      </div>
+      <div class="story-status" id="story-status">Siap menerima cerita!</div>
+    </div>
+  </div>
+
+  <div class="touch-zone" id="joy-wrap">
+    <div id="joy-knob"></div>
+  </div>
+  <div class="touch-zone" id="touch-buttons">
+    <button class="t-btn run" id="btn-touch-run">LARI</button>
+    <button class="t-btn" id="btn-touch-jump">LOMPAT</button>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ---------------------------------------------------------
+    // 1. SCENE, RENDERER, CAMERA
+    // ---------------------------------------------------------
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2('#d6eaf2', 0.0155);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.15, 240);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    container.appendChild(renderer.domElement);
+
+    // ---------------------------------------------------------
+    // 2. SEEDED RANDOM & 8x LARGER WORLD FUNCTIONS
+    // ---------------------------------------------------------
+    let seed = 8042;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function randRange(min, max) { return min + rand() * (max - min); }
+
+    const WORLD_SIZE = 220;
+    const PLAY_RADIUS = 75; // ~8x area of previous r=26.5
+    const WATER_LEVEL = -0.78;
+    const BRIDGE_Z = -14.0;
+
+    // Winding S-curve river running North-South (along Z axis)
+    function riverCenterX(z) {
+      return Math.sin(z * 0.042) * 18.0 + Math.cos(z * 0.019) * 8.0 + 7.0;
+    }
+    function riverHalfWidth(z) {
+      return 2.8 + Math.sin(z * 0.065) * 0.6;
+    }
+    function distToRiver(x, z) {
+      return Math.abs(x - riverCenterX(z));
+    }
+
+    function getTerrainHeight(x, z) {
+      const dist = Math.hypot(x, z);
+      const clearingFactor = THREE.MathUtils.smoothstep(dist, 4.5, 16.0);
+
+      // Gentle rolling wilderness hills
+      const hill =
+        Math.sin(x * 0.055) * Math.cos(z * 0.05) * 3.1 +
+        Math.sin((x + z) * 0.095) * 1.15 +
+        Math.cos(dist * 0.07) * 0.9;
+      const rimRise = Math.max(0, dist - 56) * 0.24;
+      let h = (hill * 0.72 + rimRise) * clearingFactor;
+
+      // Carve winding river channel smoothly
+      const rd = distToRiver(x, z);
+      const rw = riverHalfWidth(z);
+      if (rd < rw + 4.0) {
+        const bankT = THREE.MathUtils.smoothstep(rd, rw * 0.55, rw + 4.0);
+        const bedDepth = -2.05;
+        h = THREE.MathUtils.lerp(bedDepth, h, bankT);
+      }
+      return h;
+    }
+
+    const BRIDGE_CX = riverCenterX(BRIDGE_Z);
+    const BRIDGE_HW = riverHalfWidth(BRIDGE_Z) + 2.8;
+    const BRIDGE_DECK_Y = 0.28;
+
+    function getGroundHeightAt(x, z) {
+      let h = getTerrainHeight(x, z);
+
+      // Center stepped rock pedestal
+      if (Math.abs(x) < 0.88 && Math.abs(z - 0.05) < 0.58) {
+        h = Math.max(h, 0.72);
+        if (Math.abs(x - 0.38) < 0.24 && Math.abs(z - 0.16) < 0.22) h = Math.max(h, 1.0);
+      }
+      if (Math.abs(x - 0.84) < 0.28 && Math.abs(z - 0.32) < 0.3) h = Math.max(h, 0.54);
+
+      // Wooden bridge deck over river
+      if (Math.abs(x - BRIDGE_CX) < BRIDGE_HW && Math.abs(z - BRIDGE_Z) < 2.25) {
+        const arch = Math.cos(((x - BRIDGE_CX) / BRIDGE_HW) * Math.PI * 0.5) * 0.68;
+        h = Math.max(h, BRIDGE_DECK_Y + arch);
+      }
+
+      // Stepping stones across downstream river
+      for (const st of steppingStones) {
+        if (Math.hypot(x - st.x, z - st.z) < st.r * 1.05) {
+          h = Math.max(h, st.topY);
+        }
+      }
+      return h;
+    }
+
+    // ---------------------------------------------------------
+    // 3. GRADIENT SKY DOME
+    // ---------------------------------------------------------
+    const skyCanvas = document.createElement('canvas');
+    skyCanvas.width = 16; skyCanvas.height = 512;
+    const skyCtx = skyCanvas.getContext('2d');
+    const skyTex = new THREE.CanvasTexture(skyCanvas);
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+
+    function paintSky(mode) {
+      const grad = skyCtx.createLinearGradient(0, 0, 0, 512);
+      if (mode === 'day' || mode === false) {
+        grad.addColorStop(0.0, '#2b7de9');
+        grad.addColorStop(0.34, '#5caeff');
+        grad.addColorStop(0.54, '#a6daff');
+        grad.addColorStop(0.68, '#d4eeff');
+        grad.addColorStop(1.0, '#8ec5a8');
+      } else if (mode === 'dusk' || mode === true) {
+        grad.addColorStop(0.0, '#364666');
+        grad.addColorStop(0.28, '#8a626b');
+        grad.addColorStop(0.48, '#e8a464');
+        grad.addColorStop(0.60, '#d8ae76');
+        grad.addColorStop(1.0, '#45543e');
+      } else {
+        grad.addColorStop(0.0, '#070b18');
+        grad.addColorStop(0.35, '#101b36');
+        grad.addColorStop(0.56, '#1a2c4f');
+        grad.addColorStop(0.70, '#132238');
+        grad.addColorStop(1.0, '#0b1420');
+      }
+      skyCtx.fillStyle = grad;
+      skyCtx.fillRect(0, 0, 16, 512);
+      skyTex.needsUpdate = true;
+    }
+    paintSky('day');
+
+    // Starfield for Night Mode
+    const starCount = 260;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const th = rand() * Math.PI * 2;
+      const ph = randRange(0.06, Math.PI * 0.44);
+      const r = 155;
+      starPos[i * 3] = Math.sin(ph) * Math.cos(th) * r;
+      starPos[i * 3 + 1] = Math.cos(ph) * r;
+      starPos[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * r;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: '#eef4ff', size: 1.5, transparent: true, opacity: 0.9, fog: false });
+    const stars = new THREE.Points(starGeo, starMat);
+    stars.visible = false;
+    scene.add(stars);
+
+    // Night Fireflies near clearing & river
+    const flyCount = 420;
+    const flyPos = new Float32Array(flyCount * 3);
+    const flyPhase = new Float32Array(flyCount);
+    for (let i = 0; i < flyCount; i++) {
+      const a = rand() * Math.PI * 2, d = randRange(3, 52);
+      flyPos[i * 3] = Math.cos(a) * d;
+      flyPos[i * 3 + 1] = randRange(0.8, 3.8);
+      flyPos[i * 3 + 2] = Math.sin(a) * d;
+      flyPhase[i] = rand() * Math.PI * 2;
+    }
+    const flyGeo = new THREE.BufferGeometry();
+    flyGeo.setAttribute('position', new THREE.BufferAttribute(flyPos, 3));
+    const flyMat = new THREE.PointsMaterial({ color: '#e6ff70', size: 0.06, transparent: true, opacity: 0.95, depthWrite: false });
+    const fireflies = new THREE.Points(flyGeo, flyMat);
+    fireflies.visible = false;
+    scene.add(fireflies);
+
+    // Precompute "Digiwork" target positions for occasional night firefly formation
+    const flyHomePos = new Float32Array(flyPos);
+    const flyWordPos = new Float32Array(flyCount * 3);
+    {
+      const wc = document.createElement('canvas');
+      wc.width = 240; wc.height = 60;
+      const wctx = wc.getContext('2d');
+      wctx.fillStyle = '#000'; wctx.fillRect(0, 0, wc.width, wc.height);
+      wctx.fillStyle = '#fff';
+      wctx.font = 'bold 42px Inter, Arial, sans-serif';
+      wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
+      wctx.fillText('Digiwork', wc.width / 2, wc.height / 2);
+      const img = wctx.getImageData(0, 0, wc.width, wc.height).data;
+      const pts = [];
+      for (let py = 0; py < wc.height; py += 2) {
+        for (let px = 0; px < wc.width; px += 2) {
+          if (img[(py * wc.width + px) * 4] > 128) pts.push([px, py]);
+        }
+      }
+      for (let i = 0; i < flyCount; i++) {
+        const pt = pts.length ? pts[Math.floor((i / flyCount) * pts.length)] : [120, 30];
+        flyWordPos[i * 3] = (pt[0] / wc.width - 0.5) * 9.5;
+        flyWordPos[i * 3 + 1] = (0.5 - pt[1] / wc.height) * 2.5;
+        flyWordPos[i * 3 + 2] = (rand() - 0.5) * 0.14;
+        flyWordPos[i * 3] = (pt[0] / wc.width - 0.5) * 3.4;
+        flyWordPos[i * 3 + 1] = (0.5 - pt[1] / wc.height) * 0.95;
+        flyWordPos[i * 3 + 2] = (rand() - 0.5) * 0.06;
+      }
+    }
+    scene.add(new THREE.Mesh(
+      new THREE.SphereGeometry(180, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    ));
+
+    // Low-poly Fluffy Clouds drifting in the sky
+    const cloudsGroup = new THREE.Group();
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.94,
+      flatShading: true,
+      fog: false
+    });
+    const clouds = [];
+    for (let i = 0; i < 16; i++) {
+      const cg = new THREE.Group();
+      const puffCount = 3 + Math.floor(rand() * 3);
+      for (let p = 0; p < puffCount; p++) {
+        const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(randRange(2.4, 4.2), 0), cloudMat);
+        puff.position.set((p - (puffCount - 1) * 0.5) * 3.1, randRange(-0.4, 0.8), randRange(-1.2, 1.2));
+        puff.scale.set(1.25, 0.72, 0.95);
+        cg.add(puff);
+      }
+      const ang = rand() * Math.PI * 2;
+      const dist = randRange(35, 130);
+      cg.position.set(Math.cos(ang) * dist, randRange(32, 50), Math.sin(ang) * dist);
+      cg.rotation.y = rand() * Math.PI * 2;
+      const sc = randRange(0.85, 1.55);
+      cg.scale.setScalar(sc);
+      cloudsGroup.add(cg);
+      clouds.push({ group: cg, speed: randRange(0.45, 1.15) });
+    }
+    scene.add(cloudsGroup);
+
+    // ---------------------------------------------------------
+    // 4. LIGHTING
+    // ---------------------------------------------------------
+    const hemiLight = new THREE.HemisphereLight('#f6ffe6', '#4d6140', 0.94);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight('#fff0c8', 2.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 65;
+    const shd = 24;
+    keyLight.shadow.camera.left = -shd; keyLight.shadow.camera.right = shd;
+    keyLight.shadow.camera.top = shd; keyLight.shadow.camera.bottom = -shd;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.03;
+    scene.add(keyLight);
+    scene.add(keyLight.target);
+
+    const rimLight = new THREE.DirectionalLight('#9fd4b4', 0.65);
+    rimLight.position.set(-18, 12, -16);
+    scene.add(rimLight);
+
+    // ---------------------------------------------------------
+    // 5. HELPERS & PROCEDURAL TEXTURES
+    // ---------------------------------------------------------
+    function addPaperGrain(ctx, w, h, alpha = 0.06) {
+      for (let i = 0; i < w * h * 0.04; i++) {
+        const v = Math.random() > 0.5 ? 255 : 40;
+        ctx.fillStyle = `rgba(${v},${v},${v},${alpha * Math.random()})`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+    }
+
+    function createFloralShirtTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e86e0c'; ctx.fillRect(0, 0, 512, 512);
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, 'rgba(255,190,100,0.14)'); g.addColorStop(1, 'rgba(130,45,0,0.16)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      function drawFlower(cx, cy, r, rot = 0) {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot);
+        for (let i = 0; i < 5; i++) {
+          ctx.save(); ctx.rotate((i / 5) * Math.PI * 2);
+          ctx.beginPath(); ctx.fillStyle = '#f8f3e8';
+          ctx.ellipse(0, -r * 0.58, r * 0.36, r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(180,95,30,0.22)'; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.restore();
+        }
+        ctx.beginPath(); ctx.fillStyle = '#f4c21e'; ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      [[90, 95, 42, 0.2], [285, 80, 38, 0.6], [455, 115, 40, -0.3], [185, 220, 46, 0.1], [390, 250, 44, 0.85],
+      [45, 275, 40, -0.5], [95, 400, 44, 0.4], [285, 375, 42, -0.2], [455, 425, 42, 0.35], [190, 485, 36, 0.7]]
+        .forEach(([x, y, r, rot]) => drawFlower(x, y, r, rot));
+      addPaperGrain(ctx, 512, 512, 0.07);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createFaceTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e8ba97'; ctx.fillRect(0, 0, 512, 512);
+      [[115, 275], [397, 275]].forEach(([bx, by]) => {
+        const bl = ctx.createRadialGradient(bx, by, 10, bx, by, 110);
+        bl.addColorStop(0, 'rgba(205,112,82,0.3)'); bl.addColorStop(1, 'rgba(205,112,82,0)');
+        ctx.fillStyle = bl; ctx.fillRect(bx - 120, 150, 240, 220);
+      });
+      const sh = ctx.createLinearGradient(0, 0, 0, 185);
+      sh.addColorStop(0, 'rgba(110,62,36,0.36)'); sh.addColorStop(1, 'rgba(110,62,36,0)');
+      ctx.fillStyle = sh; ctx.fillRect(0, 0, 512, 185);
+      ctx.fillStyle = '#c46c44';
+      [[68, 286], [96, 282], [122, 290], [148, 286], [80, 304], [108, 300], [136, 306], [160, 302],
+      [94, 318], [126, 318], [350, 286], [376, 290], [404, 282], [432, 288], [362, 302], [388, 306],
+      [416, 300], [442, 305], [380, 318], [410, 318]].forEach(([fx, fy]) => {
+        ctx.beginPath(); ctx.arc(fx, fy, 4.2, 0, Math.PI * 2); ctx.fill();
+      });
+      addPaperGrain(ctx, 512, 512, 0.055);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createStrawTexture() {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#e8c963'; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(168,128,38,0.22)'; ctx.lineWidth = 2;
+      for (let y = 0; y < 256; y += 8) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+      ctx.strokeStyle = 'rgba(255,240,175,0.25)';
+      for (let x = 0; x < 256; x += 12) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    function createPaperMat(color, opts = {}) {
+      return new THREE.MeshStandardMaterial({
+        color, roughness: opts.roughness ?? 0.88, metalness: opts.metalness ?? 0.02, flatShading: true, ...opts,
+      });
+    }
+
+    function makeOutlinedMesh(geo, mat) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true; mesh.receiveShadow = true;
+      return mesh;
+    }
+    function createTaperedBox(wBot, dBot, wTop, dTop, height, shearZ = 0) {
+      const geo = new THREE.BoxGeometry(1, height, 1);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const isTop = pos.getY(i) > 0;
+        pos.setX(i, pos.getX(i) * (isTop ? wTop : wBot));
+        pos.setZ(i, pos.getZ(i) * (isTop ? dTop : dBot) + (isTop ? shearZ : 0));
+      }
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    // ---------------------------------------------------------
+    // 6. TERRAIN, RIVER, BRIDGE, STEPPING STONES
+    // ---------------------------------------------------------
+    const colliders = [];
+    const steppingStones = [];
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    // Pre-generate stepping stones downstream
+    const stoneZ = 22.0;
+    const stoneCx = riverCenterX(stoneZ);
+    const stoneHw = riverHalfWidth(stoneZ);
+    for (let i = -3; i <= 3; i++) {
+      steppingStones.push({
+        x: stoneCx + i * (stoneHw * 0.31),
+        z: stoneZ + Math.sin(i * 1.4) * 1.15,
+        r: randRange(0.95, 1.2),
+        topY: WATER_LEVEL + 0.34,
+      });
+    }
+
+    // Terrain Mesh (220x220!)
+    const terrainGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 110, 110);
+    terrainGeo.rotateX(-Math.PI / 2);
+    const tPos = terrainGeo.attributes.position;
+    const tColors = [];
+    const cSand = new THREE.Color('#d8c08c');
+    const cDirt = new THREE.Color('#b69771');
+    const cMeadow = new THREE.Color('#6c994c');
+    const cMoss = new THREE.Color('#4f7e40');
+    const cDeep = new THREE.Color('#355d30');
+    const cTmp = new THREE.Color();
+
+    for (let i = 0; i < tPos.count; i++) {
+      const x = tPos.getX(i);
+      const z = tPos.getZ(i);
+      const y = getTerrainHeight(x, z);
+      tPos.setY(i, y);
+
+      const dist = Math.hypot(x, z);
+      const rd = distToRiver(x, z);
+      const rw = riverHalfWidth(z);
+      const n = Math.sin(x * 0.14) * Math.cos(z * 0.13) * 0.5 + 0.5;
+
+      if (rd < rw + 2.2) {
+        cTmp.copy(cSand).lerp(cDirt, THREE.MathUtils.smoothstep(rd, rw * 0.8, rw + 2.2) * 0.4);
+      } else if (dist < 4.5) {
+        cTmp.copy(cDirt).lerp(cMeadow, THREE.MathUtils.smoothstep(dist, 2.2, 4.5) * 0.7);
+      } else if (y > 2.2) {
+        cTmp.copy(cMoss).lerp(cDeep, THREE.MathUtils.clamp((y - 2.2) / 4.5, 0, 1));
+      } else {
+        cTmp.copy(cMeadow).lerp(cMoss, n * 0.6);
+      }
+      tColors.push(cTmp.r, cTmp.g, cTmp.b);
+    }
+    terrainGeo.setAttribute('color', new THREE.Float32BufferAttribute(tColors, 3));
+    terrainGeo.computeVertexNormals();
+    const terrain = new THREE.Mesh(
+      terrainGeo,
+      new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.96 })
+    );
+    terrain.receiveShadow = true;
+    worldGroup.add(terrain);
+
+    // Animated Low-Poly River Water Surface
+    const waterGeo = new THREE.PlaneGeometry(WORLD_SIZE, WORLD_SIZE, 64, 64);
+    waterGeo.rotateX(-Math.PI / 2);
+    const waterBaseY = new Float32Array(waterGeo.attributes.position.count);
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: '#3aa8bd',
+      roughness: 0.22,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.84,
+      flatShading: true,
+    });
+    const waterMesh = new THREE.Mesh(waterGeo, waterMat);
+    waterMesh.position.y = WATER_LEVEL;
+    waterMesh.receiveShadow = true;
+    worldGroup.add(waterMesh);
+
+    // Wooden Plank Bridge across River
+    const bridgeGroup = new THREE.Group();
+    const woodMat = createPaperMat('#8c5e35', { roughness: 0.9 });
+    const woodDarkMat = createPaperMat('#694322', { roughness: 0.94 });
+    const plankCount = 16;
+    for (let i = 0; i < plankCount; i++) {
+      const t = i / (plankCount - 1) - 0.5;
+      const px = BRIDGE_CX + t * BRIDGE_HW * 2.02;
+      const arch = Math.cos(t * Math.PI) * 0.68;
+      const plank = makeOutlinedMesh(new THREE.BoxGeometry(0.95, 0.16, 4.3), woodMat, 24);
+      plank.position.set(px, BRIDGE_DECK_Y + arch - 0.06, BRIDGE_Z);
+      plank.rotation.z = Math.sin(t * Math.PI) * 0.11;
+      bridgeGroup.add(plank);
+    }
+    // Bridge posts & handrails
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4 - 0.5;
+        const px = BRIDGE_CX + t * BRIDGE_HW * 1.9;
+        const arch = Math.cos(t * Math.PI) * 0.68;
+        const post = makeOutlinedMesh(new THREE.BoxGeometry(0.24, 1.55, 0.24), woodDarkMat, 24);
+        post.position.set(px, BRIDGE_DECK_Y + arch + 0.5, BRIDGE_Z + side * 2.05);
+        bridgeGroup.add(post);
+      }
+      const railGeo = new THREE.BoxGeometry(BRIDGE_HW * 1.95, 0.16, 0.16);
+      const rail = makeOutlinedMesh(railGeo, woodMat, 24);
+      rail.position.set(BRIDGE_CX, BRIDGE_DECK_Y + 1.15, BRIDGE_Z + side * 2.05);
+      bridgeGroup.add(rail);
+    }
+    worldGroup.add(bridgeGroup);
+
+    // 6B. Low-Poly Cliff & Waterfall at River Source (North)
+    const WF_Z = -65.0;
+    const WF_X = riverCenterX(WF_Z);
+    const wfGroup = new THREE.Group();
+    wfGroup.position.set(WF_X, 0, WF_Z);
+
+    const cliffMat = createPaperMat('#7c766b', { roughness: 0.96 });
+    const cliffDarkMat = createPaperMat('#5e584f', { roughness: 0.97 });
+    // Main cliff wall behind waterfall
+    const cliffBack = makeOutlinedMesh(new THREE.BoxGeometry(22, 16.5, 9), cliffMat);
+    cliffBack.position.set(0, 6.5, -5.2); wfGroup.add(cliffBack);
+    // Flanking terraced rock cliffs
+    const cliffL = makeOutlinedMesh(new THREE.DodecahedronGeometry(6.8, 0), cliffDarkMat);
+    cliffL.position.set(-9.5, 4.2, -1.5); cliffL.scale.set(1.15, 1.35, 1.0); wfGroup.add(cliffL);
+    const cliffR = makeOutlinedMesh(new THREE.DodecahedronGeometry(7.2, 0), cliffDarkMat);
+    cliffR.position.set(9.8, 4.6, -1.8); cliffR.scale.set(1.15, 1.4, 1.0); wfGroup.add(cliffR);
+    // Mossy cap on top of cliff
+    const cliffCap = makeOutlinedMesh(new THREE.BoxGeometry(23, 1.4, 9.6), createPaperMat('#4a7a3e'));
+    cliffCap.position.set(0, 14.9, -5.2); wfGroup.add(cliffCap);
+
+    // Animated cascading waterfall water curtain + foam ribbons
+    const wfWaterGeo = new THREE.PlaneGeometry(6.8, 15.6, 6, 14);
+    const wfWaterMat = new THREE.MeshStandardMaterial({
+      color: '#46c4db', emissive: '#144d5c', emissiveIntensity: 0.3,
+      roughness: 0.18, transparent: true, opacity: 0.88, flatShading: true, side: THREE.DoubleSide
+    });
+    const wfCurtain = new THREE.Mesh(wfWaterGeo, wfWaterMat);
+    wfCurtain.position.set(0, 7.0, -0.55);
+    wfCurtain.rotation.x = -0.06;
+    wfGroup.add(wfCurtain);
+
+    // Top lip pouring over cliff edge
+    const wfLip = new THREE.Mesh(
+      new THREE.BoxGeometry(6.8, 0.8, 2.2),
+      new THREE.MeshStandardMaterial({ color: '#6fdbf0', roughness: 0.2, transparent: true, opacity: 0.9 })
+    );
+    wfLip.position.set(0, 14.6, -1.35); wfGroup.add(wfLip);
+
+    // Scrolling white foam streaks down the waterfall
+    const foamStreaks = [];
+    const foamGeo = new THREE.BoxGeometry(0.55, 2.4, 0.22);
+    const foamMat = new THREE.MeshBasicMaterial({ color: '#eefcff', transparent: true, opacity: 0.82 });
+    for (let i = 0; i < 10; i++) {
+      const fm = new THREE.Mesh(foamGeo, foamMat);
+      const sx = -2.8 + (i % 5) * 1.4 + randRange(-0.2, 0.2);
+      const sy = randRange(0, 14.2);
+      fm.position.set(sx, sy, -0.35);
+      wfGroup.add(fm);
+      foamStreaks.push({ mesh: fm, speed: randRange(6.5, 9.8), x: sx });
+    }
+
+    // Splash pool foam ring at base
+    const poolFoam = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.6, 5.2, 0.25, 14),
+      new THREE.MeshBasicMaterial({ color: '#e6fbff', transparent: true, opacity: 0.55 })
+    );
+    poolFoam.position.set(0, WATER_LEVEL + 0.08, 0.6);
+    wfGroup.add(poolFoam);
+
+    // Rising waterfall mist particles
+    const mistCount = 34;
+    const mistPos = new Float32Array(mistCount * 3);
+    const mistPhase = new Float32Array(mistCount);
+    for (let i = 0; i < mistCount; i++) {
+      mistPos[i * 3] = randRange(-4.2, 4.2);
+      mistPos[i * 3 + 1] = WATER_LEVEL + randRange(0.2, 4.2);
+      mistPos[i * 3 + 2] = randRange(-0.2, 3.2);
+      mistPhase[i] = rand() * Math.PI * 2;
+    }
+    const mistGeo = new THREE.BufferGeometry();
+    mistGeo.setAttribute('position', new THREE.BufferAttribute(mistPos, 3));
+    const mistPoints = new THREE.Points(
+      mistGeo,
+      new THREE.PointsMaterial({ color: '#eefbff', size: 1.35, transparent: true, opacity: 0.36, depthWrite: false })
+    );
+    wfGroup.add(mistPoints);
+
+    worldGroup.add(wfGroup);
+    colliders.push({ x: WF_X, z: WF_Z - 4.0, r: 9.0 });
+
+    // Stepping Stones in river
+    const stoneMat = createPaperMat('#9f998d', { roughness: 0.94 });
+    for (const st of steppingStones) {
+      const m = makeOutlinedMesh(new THREE.CylinderGeometry(st.r, st.r * 1.15, 1.4, 7), stoneMat, 24);
+      m.position.set(st.x, st.topY - 0.7, st.z);
+      worldGroup.add(m);
+    }
+
+    // Center Rock Pedestal
+    const rockMat = createPaperMat('#bfa993', { roughness: 0.95 });
+    const pedestalGroup = new THREE.Group();
+    const mainRock = makeOutlinedMesh(createTaperedBox(2.25, 1.48, 1.65, 1.05, 0.72, -0.05), rockMat, 20);
+    mainRock.position.set(0, 0.36, 0.05); pedestalGroup.add(mainRock);
+    const stepRock = makeOutlinedMesh(createTaperedBox(0.68, 0.56, 0.38, 0.34, 0.28, 0), rockMat, 20);
+    stepRock.position.set(0.38, 0.86, 0.16); pedestalGroup.add(stepRock);
+    const sideRock = makeOutlinedMesh(createTaperedBox(0.66, 0.7, 0.44, 0.5, 0.54, 0), rockMat, 20);
+    sideRock.position.set(0.84, 0.27, 0.32); pedestalGroup.add(sideRock);
+    const mossCap = makeOutlinedMesh(createTaperedBox(0.55, 0.48, 0.42, 0.38, 0.08, 0), createPaperMat('#5a8647'), 24);
+    mossCap.position.set(-0.56, 0.73, -0.22); pedestalGroup.add(mossCap);
+    worldGroup.add(pedestalGroup);
+
+    // ---------------------------------------------------------
+    // 7. INSTANCED LOW-POLY TREES (3 VARIETIES), PALMS (18), GRASS (1100)
+    // ---------------------------------------------------------
+    const treePositions = [];
+    for (let i = 0; i < 270; i++) {
+      const a = rand() * Math.PI * 2;
+      const r = randRange(9.5, 86);
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (distToRiver(x, z) < riverHalfWidth(z) + 4.4) continue;
+      if (Math.abs(z - BRIDGE_Z) < 5.5 && Math.abs(x - BRIDGE_CX) < BRIDGE_HW + 5.5) continue;
+      if (z > 4 && Math.abs(x) < 4.5 && r < 15) continue;
+      const y = getTerrainHeight(x, z);
+      const sc = randRange(1.35, 2.65);
+      const typeRoll = rand();
+      const treeType = typeRoll < 0.36 ? 0 : (typeRoll < 0.72 ? 1 : 2);
+      treePositions.push({ x, z, y, scale: sc, rot: rand() * Math.PI * 2, lean: randRange(-0.08, 0.08), treeType });
+      colliders.push({ x, z, r: 0.42 * sc });
+    }
+
+    const dummy = new THREE.Object3D();
+    const pineFrondList = treePositions.filter(t => t.treeType === 0);
+    const pineConeList = treePositions.filter(t => t.treeType === 1);
+    const broadleafList = treePositions.filter(t => t.treeType === 2);
+
+    const treeTrunkMat = createPaperMat('#6a452c', { roughness: 0.95 });
+    const leafDarkMat = createPaperMat('#4f822b', { roughness: 0.9 });
+    const leafMidMat = createPaperMat('#69a336', { roughness: 0.88 });
+    const leafBrightMat = createPaperMat('#88bf42', { roughness: 0.86 });
+
+    // Type 0: Tall Layered Pine with Drooping Fronds
+    if (pineFrondList.length > 0) {
+      const tGeo = new THREE.CylinderGeometry(0.11, 0.24, 5.4, 6);
+      tGeo.translate(0, 2.7, 0);
+      const tInst = new THREE.InstancedMesh(tGeo, treeTrunkMat, pineFrondList.length);
+      tInst.castShadow = tInst.receiveShadow = true;
+
+      const tierSpecs = [
+        { r: 1.55, h: 1.9, y: 2.35, mat: leafDarkMat },
+        { r: 1.32, h: 1.8, y: 3.45, mat: leafMidMat },
+        { r: 1.02, h: 1.7, y: 4.55, mat: leafMidMat },
+        { r: 0.68, h: 1.85, y: 5.7, mat: leafBrightMat }
+      ];
+      const tierInsts = tierSpecs.map(s => {
+        const cGeo = new THREE.ConeGeometry(s.r, s.h, 7, 1, false);
+        const inst = new THREE.InstancedMesh(cGeo, s.mat, pineFrondList.length);
+        inst.castShadow = inst.receiveShadow = true;
+        return inst;
+      });
+
+      pineFrondList.forEach((tp, idx) => {
+        dummy.position.set(tp.x, tp.y - 0.15, tp.z);
+        dummy.rotation.set(tp.lean, tp.rot, tp.lean * 0.6);
+        dummy.scale.setScalar(tp.scale);
+        dummy.updateMatrix();
+        tInst.setMatrixAt(idx, dummy.matrix);
+
+        tierSpecs.forEach((s, ti) => {
+          dummy.position.set(tp.x, tp.y + s.y * tp.scale, tp.z);
+          dummy.rotation.set(tp.lean * 0.7, tp.rot + ti * 0.55, tp.lean * 0.5);
+          dummy.scale.set(tp.scale, tp.scale, tp.scale);
+          dummy.updateMatrix();
+          tierInsts[ti].setMatrixAt(idx, dummy.matrix);
+        });
+      });
+      tInst.instanceMatrix.needsUpdate = true;
+      worldGroup.add(tInst);
+      tierInsts.forEach(inst => { inst.instanceMatrix.needsUpdate = true; worldGroup.add(inst); });
+    }
+
+    // Type 1: Stacked Low-Poly Cone Pine (curved/tilted tips)
+    if (pineConeList.length > 0) {
+      const tGeo = new THREE.CylinderGeometry(0.12, 0.25, 2.1, 6);
+      tGeo.translate(0, 1.05, 0);
+      const tInst = new THREE.InstancedMesh(tGeo, treeTrunkMat, pineConeList.length);
+      tInst.castShadow = tInst.receiveShadow = true;
+
+      const coneSpecs = [
+        { r: 1.48, h: 1.45, y: 1.65, mat: leafMidMat },
+        { r: 1.22, h: 1.45, y: 2.45, mat: leafMidMat },
+        { r: 0.88, h: 1.85, y: 3.45, mat: leafBrightMat }
+      ];
+      const coneInsts = coneSpecs.map(s => {
+        const cGeo = new THREE.ConeGeometry(s.r, s.h, 7);
+        const inst = new THREE.InstancedMesh(cGeo, s.mat, pineConeList.length);
+        inst.castShadow = inst.receiveShadow = true;
+        return inst;
+      });
+
+      pineConeList.forEach((tp, idx) => {
+        dummy.position.set(tp.x, tp.y - 0.12, tp.z);
+        dummy.rotation.set(tp.lean, tp.rot, tp.lean * 0.5);
+        dummy.scale.setScalar(tp.scale);
+        dummy.updateMatrix();
+        tInst.setMatrixAt(idx, dummy.matrix);
+
+        coneSpecs.forEach((s, ci) => {
+          dummy.position.set(tp.x, tp.y + s.y * tp.scale, tp.z);
+          dummy.rotation.set(tp.lean + (ci === 2 ? 0.12 : 0), tp.rot + ci * 0.7, tp.lean * 0.6);
+          dummy.scale.setScalar(tp.scale);
+          dummy.updateMatrix();
+          coneInsts[ci].setMatrixAt(idx, dummy.matrix);
+        });
+      });
+      tInst.instanceMatrix.needsUpdate = true;
+      worldGroup.add(tInst);
+      coneInsts.forEach(inst => { inst.instanceMatrix.needsUpdate = true; worldGroup.add(inst); });
+    }
+
+    // Type 2: Low-Poly Rounded Cluster Broadleaf
+    if (broadleafList.length > 0) {
+      const tGeo = new THREE.CylinderGeometry(0.13, 0.26, 2.7, 6);
+      tGeo.translate(0, 1.35, 0);
+      const tInst = new THREE.InstancedMesh(tGeo, treeTrunkMat, broadleafList.length);
+      const cInst1 = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.15, 0), leafMidMat, broadleafList.length);
+      const cInst2 = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.88, 0), leafBrightMat, broadleafList.length);
+      tInst.castShadow = tInst.receiveShadow = true;
+      cInst1.castShadow = cInst1.receiveShadow = true;
+      cInst2.castShadow = cInst2.receiveShadow = true;
+
+      broadleafList.forEach((tp, idx) => {
+        dummy.position.set(tp.x, tp.y - 0.12, tp.z);
+        dummy.rotation.set(tp.lean * 1.4, tp.rot, tp.lean);
+        dummy.scale.setScalar(tp.scale);
+        dummy.updateMatrix();
+        tInst.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(tp.x + Math.sin(tp.rot) * 0.35 * tp.scale, tp.y + 2.75 * tp.scale, tp.z + Math.cos(tp.rot) * 0.35 * tp.scale);
+        dummy.rotation.set(0.1, tp.rot, 0.15);
+        dummy.scale.set(tp.scale * 1.15, tp.scale * 0.85, tp.scale * 1.15);
+        dummy.updateMatrix();
+        cInst1.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(tp.x - Math.cos(tp.rot) * 0.45 * tp.scale, tp.y + 2.95 * tp.scale, tp.z + Math.sin(tp.rot) * 0.45 * tp.scale);
+        dummy.rotation.set(-0.15, tp.rot + 1.0, -0.1);
+        dummy.scale.set(tp.scale, tp.scale * 0.82, tp.scale);
+        dummy.updateMatrix();
+        cInst2.setMatrixAt(idx, dummy.matrix);
+      });
+      tInst.instanceMatrix.needsUpdate = cInst1.instanceMatrix.needsUpdate = cInst2.instanceMatrix.needsUpdate = true;
+      worldGroup.add(tInst, cInst1, cInst2);
+    }
+
+    // Hero Palm Trees lining riverbanks & clearing
+    function createPalmTree(x, z, scale = 1, rotY = 0) {
+      const palm = new THREE.Group();
+      palm.position.set(x, getTerrainHeight(x, z) - 0.1, z);
+      palm.rotation.y = rotY;
+      let cx = 0, cy = 0;
+      for (let s = 0; s < 5; s++) {
+        const seg = makeOutlinedMesh(
+          new THREE.CylinderGeometry((0.18 - s * 0.018) * scale, (0.24 - s * 0.02) * scale, 0.9 * scale, 7),
+          createPaperMat(s % 2 === 0 ? '#7e5536' : '#6c472c'), 28
+        );
+        seg.position.set(cx, cy + 0.42 * scale, 0);
+        seg.rotation.z = -0.11 * s;
+        palm.add(seg);
+        cx += 0.095 * s * scale; cy += 0.82 * scale;
+      }
+      const frondColors = ['#4d8c3f', '#5fa049', '#3d7432'];
+      for (let f = 0; f < 7; f++) {
+        const fg = new THREE.Group();
+        fg.position.set(cx, cy + 0.1 * scale, 0);
+        fg.rotation.y = (f / 7) * Math.PI * 2;
+        const leafGeo = createTaperedBox(0.12 * scale, 0.05 * scale, 0.42 * scale, 0.04 * scale, 1.35 * scale);
+        leafGeo.rotateX(Math.PI * 0.36);
+        const l1 = makeOutlinedMesh(leafGeo, createPaperMat(frondColors[f % 3]), 28);
+        l1.position.set(0, 0.18 * scale, 0.55 * scale); fg.add(l1);
+        const tipGeo = createTaperedBox(0.38 * scale, 0.04 * scale, 0.06 * scale, 0.03 * scale, 1.0 * scale);
+        tipGeo.rotateX(Math.PI * 0.54);
+        const l2 = makeOutlinedMesh(tipGeo, createPaperMat(frondColors[(f + 1) % 3]), 28);
+        l2.position.set(0, -0.02 * scale, 1.45 * scale); fg.add(l2);
+        palm.add(fg);
+      }
+      colliders.push({ x, z, r: 0.36 * scale });
+      return palm;
+    }
+
+    for (let i = 0; i < 18; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const pz = -62 + i * 7.2 + randRange(-2, 2);
+      const px = riverCenterX(pz) + side * (riverHalfWidth(pz) + randRange(3.2, 5.2));
+      if (Math.abs(pz - BRIDGE_Z) < 4.5) continue;
+      worldGroup.add(createPalmTree(px, pz, randRange(0.95, 1.35), rand() * Math.PI * 2));
+    }
+
+    // Swaying Grass (InstancedMesh, 4500 thin & elongated blades!)
+    const grassCount = 4500;
+    const grassBladeGeo = new THREE.ConeGeometry(0.036, 0.92, 3);
+    grassBladeGeo.translate(0, 0.46, 0);
+    const grassInst = new THREE.InstancedMesh(grassBladeGeo, createPaperMat('#5e9c46', { roughness: 0.88 }), grassCount);
+    const grassData = [];
+    for (let i = 0; i < grassCount; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = Math.sqrt(rand()) * 73.5 + 1.6;
+      const x = Math.cos(a) * d;
+      const z = Math.sin(a) * d;
+      if (distToRiver(x, z) < riverHalfWidth(z) + 0.95) continue;
+      grassData.push({ x, y: getTerrainHeight(x, z), z, sc: randRange(0.75, 1.65), rotY: rand() * Math.PI * 2, phase: rand() * Math.PI * 2 });
+    }
+    grassInst.count = grassData.length;
+    worldGroup.add(grassInst);
+
+    // Scattered Boulders
+    const boulderMat = createPaperMat('#8e877c', { roughness: 0.95 });
+    for (let i = 0; i < 42; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = randRange(6.5, 72);
+      const bx = Math.cos(a) * d;
+      const bz = Math.sin(a) * d;
+      if (distToRiver(bx, bz) < riverHalfWidth(bz) + 1.2) continue;
+      if (Math.abs(bz - BRIDGE_Z) < 4.0 && Math.abs(bx - BRIDGE_CX) < BRIDGE_HW + 3) continue;
+      const bs = randRange(0.65, 1.85);
+      const bMesh = makeOutlinedMesh(new THREE.DodecahedronGeometry(bs, 0), boulderMat, 22);
+      bMesh.position.set(bx, getTerrainHeight(bx, bz) + bs * 0.25, bz);
+      bMesh.scale.set(1.25, 0.72, 1.05);
+      bMesh.rotation.set(rand(), rand(), rand());
+      worldGroup.add(bMesh);
+      colliders.push({ x: bx, z: bz, r: bs * 0.85 });
+    }
+
+    // Wildflowers
+    const flowerDotsGeo = new THREE.OctahedronGeometry(0.11, 0);
+    const flowerColors = ['#fff5d6', '#f7c825', '#ef7358'];
+    for (let i = 0; i < 120; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = randRange(3, 68);
+      const fx = Math.cos(a) * d;
+      const fz = Math.sin(a) * d;
+      if (distToRiver(fx, fz) < riverHalfWidth(fz) + 2.0) continue;
+      const fm = new THREE.Mesh(flowerDotsGeo, createPaperMat(flowerColors[i % 3], { roughness: 0.7 }));
+      fm.position.set(fx, getTerrainHeight(fx, fz) + 0.16, fz);
+      worldGroup.add(fm);
+    }
+
+    // ---------------------------------------------------------
+    // 8. WILDLIFE (BURUNG, RUSA, KELINCI, RUBAH LIAR)
+    // ---------------------------------------------------------
+    const animalsForMap = []; // { x, z, color }
+
+    // 8a. BIRDS (14 soaring birds with flapping wings)
+    const birds = [];
+    const birdPalette = ['#f2b830', '#e85d45', '#3498db', '#f5f0e1'];
+    for (let i = 0; i < 14; i++) {
+      const bg = new THREE.Group();
+      const bMat = createPaperMat(birdPalette[i % birdPalette.length], { roughness: 0.7 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.16, 0.56), bMat);
+      bg.add(body);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.22, 4), createPaperMat('#e69a1e'));
+      beak.rotation.x = Math.PI / 2; beak.position.set(0, 0, 0.36); bg.add(beak);
+
+      const wingGeo = new THREE.BoxGeometry(0.68, 0.04, 0.28);
+      const wL = new THREE.Group(); wL.position.set(-0.1, 0.04, 0);
+      const wmL = new THREE.Mesh(wingGeo, bMat); wmL.position.x = -0.34; wL.add(wmL); bg.add(wL);
+      const wR = new THREE.Group(); wR.position.set(0.1, 0.04, 0);
+      const wmR = new THREE.Mesh(wingGeo, bMat); wmR.position.x = 0.34; wR.add(wmR); bg.add(wR);
+
+      const orbitR = randRange(10, 46);
+      const cx = randRange(-18, 22);
+      const cz = randRange(-38, 32);
+      const cy = randRange(7.5, 16.5);
+      const angle = rand() * Math.PI * 2;
+      const speed = randRange(0.22, 0.42) * (i % 2 === 0 ? 1 : -1);
+      bg.scale.setScalar(randRange(0.9, 1.35));
+      worldGroup.add(bg);
+      birds.push({ group: bg, wL, wR, cx, cz, cy, orbitR, angle, speed, flapPhase: rand() * Math.PI * 2 });
+    }
+
+    // 8b. DEER (Low-poly pixel-textured stag matching reference image!)
+    const deerList = [];
+    function createDeerPixelTexture(baseHex, lightHex, darkHex) {
+      const c = document.createElement('canvas'); c.width = 16; c.height = 16;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 16, 16);
+      const colors = [baseHex, lightHex, darkHex, baseHex];
+      for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+          const h = ((x * 73 + y * 151) ^ (x * y * 19)) & 3;
+          ctx.fillStyle = colors[h];
+          ctx.globalAlpha = 0.28 + (y / 16) * 0.22;
+          ctx.fillRect(x, y, 1, 1);
+        }
+      }
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(c);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const deerFurTex = createDeerPixelTexture('#9d6f55', '#bf9276', '#6d4836');
+    const deerSnoutTex = createDeerPixelTexture('#c4a38f', '#dfd0c2', '#8e6b58');
+    const deerFur = createPaperMat('#ffffff', { map: deerFurTex, roughness: 0.9 });
+    const deerDark = createPaperMat('#694737', { roughness: 0.92 });
+    const deerChest = createPaperMat('#5a3c2f', { roughness: 0.94 });
+    const deerLight = createPaperMat('#cab3a1', { roughness: 0.9 });
+    const deerSnoutMat = createPaperMat('#ffffff', { map: deerSnoutTex, roughness: 0.88 });
+    const deerHoof = createPaperMat('#35261e', { roughness: 0.88 });
+    const antlerMat = createPaperMat('#dcd6cb', { roughness: 0.82 });
+
+    function createDeer(x, z, _hasAntlers = true) {
+      const g = new THREE.Group();
+
+      // Main sculpted body (broad chest, tapered sloped rump)
+      const bodyMain = makeOutlinedMesh(createTaperedBox(0.68, 1.48, 0.78, 1.42, 0.68, 0.04), deerFur);
+      bodyMain.position.set(0, 1.24, -0.06); g.add(bodyMain);
+
+      // Sloped hindquarters
+      const rump = makeOutlinedMesh(createTaperedBox(0.6, 0.56, 0.54, 0.44, 0.58, 0.06), deerFur);
+      rump.position.set(0, 1.2, -0.78); rump.rotation.x = 0.22; g.add(rump);
+
+      // Broad darker muscular chest underside
+      const chest = makeOutlinedMesh(createTaperedBox(0.62, 0.72, 0.72, 0.68, 0.36, 0.08), deerChest);
+      chest.position.set(0, 1.0, 0.42); g.add(chest);
+
+      // Thick forward-angled neck wedge
+      const neck = makeOutlinedMesh(createTaperedBox(0.56, 0.68, 0.38, 0.44, 0.86, 0.14), deerFur);
+      neck.position.set(0, 1.66, 0.64); neck.rotation.x = 0.32; g.add(neck);
+      const throat = makeOutlinedMesh(new THREE.BoxGeometry(0.42, 0.62, 0.34), deerDark);
+      throat.position.set(0, 1.5, 0.82); throat.rotation.x = 0.28; g.add(throat);
+
+      // Angular Head + Tapered Muzzle/Snout
+      const headG = new THREE.Group();
+      headG.position.set(0, 2.02, 0.86);
+      g.add(headG);
+
+      const cranium = makeOutlinedMesh(createTaperedBox(0.44, 0.48, 0.38, 0.42, 0.38), deerFur);
+      cranium.position.set(0, 0.08, 0.02); headG.add(cranium);
+
+      // Sloped pale-tipped snout
+      const snout = makeOutlinedMesh(createTaperedBox(0.28, 0.52, 0.22, 0.44, 0.24, -0.02), deerSnoutMat);
+      snout.position.set(0, -0.02, 0.34); snout.rotation.x = 0.26; headG.add(snout);
+
+      // Lower jaw tucked slightly under snout
+      const jaw = makeOutlinedMesh(new THREE.BoxGeometry(0.22, 0.12, 0.32), deerLight);
+      jaw.position.set(0, -0.14, 0.24); jaw.rotation.x = 0.16; headG.add(jaw);
+
+      // Crisp black square nose tip
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.11, 0.1), createPaperMat('#1c1512'));
+      nose.position.set(0, -0.07, 0.58); headG.add(nose);
+
+      // Small dark square eyes
+      const eyeMat = createPaperMat('#14100e');
+      for (const s of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.09, 0.07), eyeMat);
+        eye.position.set(s * 0.2, 0.1, 0.19); headG.add(eye);
+      }
+
+      // Perked pointed swept-back ears
+      for (const s of [-1, 1]) {
+        const earG = new THREE.Group();
+        earG.position.set(s * 0.22, 0.24, -0.06);
+        earG.rotation.set(-0.28, s * 0.38, -s * 0.85);
+        const earOut = makeOutlinedMesh(createTaperedBox(0.14, 0.1, 0.06, 0.06, 0.32), deerFur);
+        earOut.position.y = 0.14; earG.add(earOut);
+        const earIn = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.2, 0.05), deerLight);
+        earIn.position.set(0, 0.12, 0.04); earG.add(earIn);
+        headG.add(earG);
+      }
+
+      // Grand Branching Pale Bone Antlers (matches reference silhouette!)
+      function addAntlerSeg(parent, w, h, x, y, z, rx, ry, rz) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), antlerMat);
+        m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
+        m.castShadow = true; parent.add(m);
+      }
+      for (const s of [-1, 1]) {
+        const ag = new THREE.Group();
+        ag.position.set(s * 0.13, 0.27, -0.02);
+        // Base beam sweeping outward & slightly back
+        addAntlerSeg(ag, 0.085, 0.34, s * 0.12, 0.12, -0.02, -0.18, 0, -s * 0.88);
+        // Middle main beam rising upward
+        addAntlerSeg(ag, 0.075, 0.44, s * 0.31, 0.34, -0.05, 0.12, 0, -s * 0.32);
+        // Upper curved beam sweeping inward slightly at top
+        addAntlerSeg(ag, 0.06, 0.42, s * 0.35, 0.68, 0.02, 0.28, 0, s * 0.18);
+        // Tine 1 (front brow tine)
+        addAntlerSeg(ag, 0.05, 0.24, s * 0.18, 0.28, 0.09, 0.72, 0, -s * 0.2);
+        // Tine 2 (outer mid fork)
+        addAntlerSeg(ag, 0.05, 0.28, s * 0.43, 0.48, 0.04, 0.45, 0, -s * 0.75);
+        // Tine 3 (upper rear fork)
+        addAntlerSeg(ag, 0.045, 0.22, s * 0.32, 0.68, -0.14, -0.78, 0, s * 0.1);
+        headG.add(ag);
+      }
+
+      // Short low-poly tail
+      const tail = makeOutlinedMesh(new THREE.BoxGeometry(0.16, 0.26, 0.12), deerLight);
+      tail.position.set(0, 1.16, -1.04); tail.rotation.x = 0.25; g.add(tail);
+
+      // 4 Articulated Legs with pale lower shins, dark hooves & angled hind hocks
+      const legs = [];
+      const legConfigs = [
+        { x: -0.23, z: 0.48, hind: false },
+        { x: 0.23, z: 0.48, hind: false },
+        { x: -0.22, z: -0.58, hind: true },
+        { x: 0.22, z: -0.58, hind: true },
+      ];
+      for (const cfg of legConfigs) {
+        const lg = new THREE.Group();
+        lg.position.set(cfg.x, 1.0, cfg.z);
+        if (!cfg.hind) {
+          const upper = makeOutlinedMesh(createTaperedBox(0.16, 0.18, 0.22, 0.24, 0.46), deerFur);
+          upper.position.set(0, -0.22, 0); lg.add(upper);
+          const lower = makeOutlinedMesh(createTaperedBox(0.13, 0.14, 0.15, 0.16, 0.44), deerLight);
+          lower.position.set(0, -0.66, 0.02); lg.add(lower);
+          const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.17), deerHoof);
+          hoof.position.set(0, -0.94, 0.04); hoof.castShadow = true; lg.add(hoof);
+        } else {
+          // Muscular angled hind thigh + hock + slender lower shin
+          const thigh = makeOutlinedMesh(createTaperedBox(0.18, 0.26, 0.24, 0.34, 0.48), deerFur);
+          thigh.position.set(0, -0.2, -0.02); thigh.rotation.x = 0.35; lg.add(thigh);
+          const hock = makeOutlinedMesh(createTaperedBox(0.13, 0.15, 0.16, 0.18, 0.48), deerLight);
+          hock.position.set(0, -0.64, -0.1); hock.rotation.x = -0.16; lg.add(hock);
+          const hoof = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.17), deerHoof);
+          hoof.position.set(0, -0.94, -0.03); hoof.castShadow = true; lg.add(hoof);
+        }
+        g.add(lg);
+        legs.push(lg);
+      }
+
+      g.position.set(x, getTerrainHeight(x, z), z);
+      worldGroup.add(g);
+      return { group: g, legs, x, z, dir: rand() * Math.PI * 2, timer: randRange(1, 4), speed: 0, phase: rand() * 6, color: '#8a5632' };
+    }
+
+    function ensureDrySpawn(x, z, fallbackAngle = 0) {
+      let tx = x, tz = z;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const rd = distToRiver(tx, tz);
+        const rw = riverHalfWidth(tz);
+        const th = getTerrainHeight(tx, tz);
+        if (rd > rw + 3.8 && th > WATER_LEVEL + 0.38 && Math.hypot(tx, tz) < PLAY_RADIUS - 6 && Math.hypot(tx - WF_X, tz - WF_Z) > 12) {
+          return [tx, tz];
+        }
+        const a = fallbackAngle + attempt * 0.72;
+        const r = 10 + attempt * 1.4;
+        tx = Math.cos(a) * r;
+        tz = Math.sin(a) * r;
+      }
+      return [-16, 12];
+    }
+
+    const deerSpots = [[-14, -8], [-22, 16], [28, -22], [32, 12], [-34, -26], [18, 34], [-10, -28]];
+    deerSpots.forEach(([dx, dz], idx) => {
+      const [sx, sz] = ensureDrySpawn(dx, dz, idx * 0.9);
+      const d = createDeer(sx, sz, idx % 2 === 0);
+      deerList.push(d);
+      animalsForMap.push(d);
+    });
+
+    // 8c. RABBITS (10 sculptural white low-poly origami rabbits matching reference!)
+    const rabbitList = [];
+    const rabbitColors = ['#f6f5f0', '#f0eee8', '#f8f7f3'];
+    function createRabbit(x, z, col) {
+      const g = new THREE.Group();
+      const mat = createPaperMat(col, { roughness: 0.82 });
+
+      // Seated faceted hindquarters / haunches (sloped forward toward chest)
+      const backBodyGeo = new THREE.CylinderGeometry(0.18, 0.27, 0.46, 6);
+      const backBody = makeOutlinedMesh(backBodyGeo, mat);
+      backBody.position.set(0, 0.28, -0.06);
+      backBody.rotation.x = 0.24;
+      backBody.scale.set(0.92, 1.0, 1.15);
+      g.add(backBody);
+
+      // Upright faceted chest & shoulders
+      const chestGeo = new THREE.CylinderGeometry(0.16, 0.22, 0.4, 6);
+      const chest = makeOutlinedMesh(chestGeo, mat);
+      chest.position.set(0, 0.44, 0.12);
+      chest.rotation.x = 0.1;
+      chest.scale.set(0.95, 1.0, 0.96);
+      g.add(chest);
+
+      // Folded hind thighs & flat forward-resting back feet
+      for (const s of [-1, 1]) {
+        const thighGeo = new THREE.DodecahedronGeometry(0.175, 0);
+        const thigh = makeOutlinedMesh(thighGeo, mat);
+        thigh.position.set(s * 0.15, 0.22, -0.1);
+        thigh.scale.set(0.76, 1.05, 1.18);
+        thigh.rotation.x = 0.3;
+        g.add(thigh);
+
+        const hFootGeo = createTaperedBox(0.1, 0.26, 0.08, 0.2, 0.085);
+        const hFoot = makeOutlinedMesh(hFootGeo, mat);
+        hFoot.position.set(s * 0.145, 0.042, 0.0);
+        g.add(hFoot);
+      }
+
+      // Slender straight-down angled front legs + small neat paws
+      for (const s of [-1, 1]) {
+        const fLegGeo = createTaperedBox(0.085, 0.095, 0.115, 0.125, 0.36);
+        const fLeg = makeOutlinedMesh(fLegGeo, mat);
+        fLeg.position.set(s * 0.095, 0.2, 0.23);
+        fLeg.rotation.x = -0.16;
+        g.add(fLeg);
+
+        const fPawGeo = createTaperedBox(0.095, 0.16, 0.075, 0.12, 0.07);
+        const fPaw = makeOutlinedMesh(fPawGeo, mat);
+        fPaw.position.set(s * 0.095, 0.035, 0.28);
+        g.add(fPaw);
+      }
+
+      // Sculpted angular faceted head + tapered muzzle
+      const headG = new THREE.Group();
+      headG.position.set(0, 0.72, 0.16);
+      g.add(headG);
+
+      const craniumGeo = new THREE.DodecahedronGeometry(0.195, 0);
+      const cranium = makeOutlinedMesh(craniumGeo, mat);
+      cranium.scale.set(0.92, 0.94, 1.08);
+      headG.add(cranium);
+
+      const muzzleGeo = new THREE.ConeGeometry(0.145, 0.28, 5);
+      muzzleGeo.rotateX(Math.PI * 0.56);
+      const muzzle = makeOutlinedMesh(muzzleGeo, mat);
+      muzzle.position.set(0, -0.04, 0.18);
+      muzzle.scale.set(0.92, 0.85, 1.0);
+      headG.add(muzzle);
+
+      // Tall sleek swept-back faceted ears (wider mid, pointed tip)
+      for (const s of [-1, 1]) {
+        const earG = new THREE.Group();
+        earG.position.set(s * 0.085, 0.14, -0.04);
+        earG.rotation.set(-0.34, s * 0.16, -s * 0.2);
+
+        const earBaseGeo = createTaperedBox(0.08, 0.06, 0.13, 0.08, 0.26);
+        const earBase = makeOutlinedMesh(earBaseGeo, mat);
+        earBase.position.y = 0.12;
+        earG.add(earBase);
+
+        const earTipGeo = new THREE.ConeGeometry(0.072, 0.24, 4);
+        earTipGeo.rotateY(Math.PI / 4);
+        const earTip = makeOutlinedMesh(earTipGeo, mat);
+        earTip.scale.set(1.0, 1.0, 0.65);
+        earTip.position.y = 0.36;
+        earG.add(earTip);
+
+        headG.add(earG);
+      }
+
+      // Tiny faceted cotton tail tucked at rear
+      const tailGeo = new THREE.DodecahedronGeometry(0.095, 0);
+      const tail = makeOutlinedMesh(tailGeo, mat);
+      tail.position.set(0, 0.16, -0.32);
+      g.add(tail);
+
+      g.scale.setScalar(0.95);
+      g.position.set(x, getTerrainHeight(x, z), z);
+      worldGroup.add(g);
+      return { group: g, x, z, dir: rand() * Math.PI * 2, timer: randRange(0.5, 2.5), hopT: rand() * Math.PI * 2, color: '#f7f6f2' };
+    }
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + randRange(-0.25, 0.25);
+      const d = randRange(10, 44);
+      const [rx, rz] = ensureDrySpawn(Math.cos(a) * d, Math.sin(a) * d, a);
+      const rb = createRabbit(rx, rz, rabbitColors[i % rabbitColors.length]);
+      rabbitList.push(rb);
+      animalsForMap.push(rb);
+    }
+
+    // 8d. WILD FOXES (Low-poly origami papercraft fox matching reference!)
+    const foxList = [];
+    const foxOrange = createPaperMat('#eb6e28', { roughness: 0.78 });
+    const foxOrangeDark = createPaperMat('#d45a1b', { roughness: 0.82 });
+    const foxWhite = createPaperMat('#f5f1f2', { roughness: 0.84 });
+    const foxBrown = createPaperMat('#4a291d', { roughness: 0.86 });
+    const foxEyeMat = new THREE.MeshStandardMaterial({ color: '#22120d', roughness: 0.12, metalness: 0.15 });
+    const foxGlintMat = new THREE.MeshBasicMaterial({ color: '#fff4ef' });
+
+    function createFox(x, z) {
+      const g = new THREE.Group();
+
+      // Compact faceted origami body
+      const bodyGeo = new THREE.CylinderGeometry(0.32, 0.28, 0.88, 6);
+      bodyGeo.rotateX(Math.PI / 2);
+      const body = makeOutlinedMesh(bodyGeo, foxOrange);
+      body.position.set(0, 0.54, -0.02); body.scale.set(0.95, 0.88, 1.0); g.add(body);
+
+      // Triangular white chest fluff
+      const chestGeo = new THREE.ConeGeometry(0.28, 0.48, 4);
+      const chest = makeOutlinedMesh(chestGeo, foxWhite);
+      chest.position.set(0, 0.54, 0.34); chest.rotation.set(Math.PI * 0.92, Math.PI / 4, 0);
+      chest.scale.set(1.05, 1.0, 0.75); g.add(chest);
+
+      // Huge Oversized Chibi Origami Head (slight jaunty turn like reference!)
+      const headG = new THREE.Group();
+      headG.position.set(0, 0.88, 0.34);
+      headG.rotation.y = 0.12;
+      g.add(headG);
+
+      // Upper orange faceted cranium / brow diamond
+      const cranGeo = new THREE.CylinderGeometry(0.42, 0.62, 0.42, 6);
+      cranGeo.scale(1.12, 1.0, 0.86);
+      const cranium = makeOutlinedMesh(cranGeo, foxOrange);
+      cranium.position.set(0, 0.2, 0.04); headG.add(cranium);
+
+      // Forehead diamond ridge
+      const snoutTopGeo = new THREE.ConeGeometry(0.38, 0.54, 4);
+      snoutTopGeo.rotateX(Math.PI * 0.56);
+      snoutTopGeo.rotateY(Math.PI / 4);
+      const snoutTop = makeOutlinedMesh(snoutTopGeo, foxOrange);
+      snoutTop.position.set(0, 0.12, 0.36); snoutTop.scale.set(1.05, 0.68, 1.0); headG.add(snoutTop);
+
+      // Flaring wide white lower cheeks / jawline
+      const cheekGeo = new THREE.CylinderGeometry(0.62, 0.26, 0.28, 6);
+      cheekGeo.scale(1.15, 1.0, 0.84);
+      const cheeks = makeOutlinedMesh(cheekGeo, foxWhite);
+      cheeks.position.set(0, -0.09, 0.08); headG.add(cheeks);
+
+      // Sharp side white cheek tips
+      for (const s of [-1, 1]) {
+        const tipGeo = new THREE.ConeGeometry(0.2, 0.34, 4);
+        tipGeo.rotateZ(-s * Math.PI * 0.52);
+        const tip = makeOutlinedMesh(tipGeo, foxWhite);
+        tip.position.set(s * 0.64, -0.05, 0.06); headG.add(tip);
+      }
+
+      // Cute pointed dark brown faceted nose
+      const noseGeo = new THREE.DodecahedronGeometry(0.085, 0);
+      const nose = makeOutlinedMesh(noseGeo, foxBrown);
+      nose.position.set(0, -0.06, 0.61); nose.scale.set(1.15, 0.85, 0.9); headG.add(nose);
+
+      // Huge glossy dark round bead eyes + highlight dots
+      for (const s of [-1, 1]) {
+        const eyeG = new THREE.Group();
+        eyeG.position.set(s * 0.26, 0.06, 0.42);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.125, 14, 12), foxEyeMat);
+        eye.castShadow = true; eyeG.add(eye);
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), foxGlintMat);
+        glint.position.set(-0.04, 0.05, 0.11); eyeG.add(glint);
+        headG.add(eyeG);
+      }
+
+      // Tall sharp triangular ears with white inner triangles
+      for (const s of [-1, 1]) {
+        const earG = new THREE.Group();
+        earG.position.set(s * 0.32, 0.39, -0.02);
+        earG.rotation.set(0.08, -s * 0.18, -s * 0.28);
+        const earOutGeo = new THREE.ConeGeometry(0.24, 0.54, 4);
+        earOutGeo.rotateY(Math.PI / 4);
+        const earOut = makeOutlinedMesh(earOutGeo, foxOrangeDark);
+        earOut.scale.set(1.0, 1.0, 0.46); earOut.position.y = 0.22; earG.add(earOut);
+        const earInGeo = new THREE.ConeGeometry(0.15, 0.38, 4);
+        earInGeo.rotateY(Math.PI / 4);
+        const earIn = makeOutlinedMesh(earInGeo, foxWhite);
+        earIn.scale.set(0.95, 1.0, 0.35); earIn.position.set(0, 0.19, 0.05); earG.add(earIn);
+        headG.add(earG);
+      }
+
+      // ENORMOUS Fluffy Upward-Curving Origami Tail with crisp white pointed tip!
+      const tailG = new THREE.Group();
+      tailG.position.set(0, 0.52, -0.4);
+      tailG.rotation.x = -0.35;
+      g.add(tailG);
+      const tailBaseGeo = new THREE.CylinderGeometry(0.36, 0.16, 0.68, 6);
+      const tailBase = makeOutlinedMesh(tailBaseGeo, foxOrange);
+      tailBase.position.set(0, 0.28, -0.22); tailBase.rotation.x = -0.25; tailG.add(tailBase);
+      const tailTipGeo = new THREE.ConeGeometry(0.36, 0.66, 6);
+      const tailTip = makeOutlinedMesh(tailTipGeo, foxWhite);
+      tailTip.position.set(0, 0.88, -0.42); tailTip.rotation.x = -0.18; tailG.add(tailTip);
+
+      // 4 Tapered Legs with dark chocolate-brown lower stockings/paws
+      const legs = [];
+      for (const [lx, lz] of [[-0.17, 0.22], [0.17, 0.22], [-0.16, -0.28], [0.16, -0.28]]) {
+        const lg = new THREE.Group();
+        lg.position.set(lx, 0.42, lz);
+        const upper = makeOutlinedMesh(createTaperedBox(0.13, 0.14, 0.18, 0.2, 0.22), foxOrange);
+        upper.position.y = -0.09; lg.add(upper);
+        const lower = makeOutlinedMesh(createTaperedBox(0.085, 0.1, 0.125, 0.135, 0.24), foxBrown);
+        lower.position.y = -0.3; lg.add(lower);
+        g.add(lg);
+        legs.push(lg);
+      }
+
+      g.position.set(x, getTerrainHeight(x, z), z);
+      worldGroup.add(g);
+      return { group: g, legs, x, z, dir: rand() * Math.PI * 2, timer: randRange(1, 3), speed: 1.6, phase: rand() * 6, color: '#eb6e28' };
+    }
+    for (const [idx, [fx, fz]] of [[-28, 24], [36, -10], [-38, -14], [24, 42]].entries()) {
+      const [sx, sz] = ensureDrySpawn(fx, fz, idx * 1.4);
+      const f = createFox(sx, sz);
+      foxList.push(f);
+      animalsForMap.push(f);
+    }
+
+    // 8e. COMPANION VOXEL DOG (Matches attached reference image!)
+    function createVoxelDog(startX, startZ) {
+      const g = new THREE.Group();
+      const tanMat = createPaperMat('#e0b379', { roughness: 0.85 });
+      const tanLightMat = createPaperMat('#edd1a2', { roughness: 0.85 });
+      const whiteMat = createPaperMat('#f5f3ee', { roughness: 0.86 });
+      const earMat = createPaperMat('#945232', { roughness: 0.88 });
+      const noseMatD = createPaperMat('#5a3520', { roughness: 0.72 });
+      const eyeMatD = createPaperMat('#1c1714', { roughness: 0.35 });
+      const collarMat = createPaperMat('#d92b2b', { roughness: 0.65 });
+      const tagMat = createPaperMat('#e0d62b', { roughness: 0.55 });
+
+      const dogPivot = new THREE.Group();
+      g.add(dogPivot);
+
+      // Torso (blocky tan body)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.52, 0.88), tanMat);
+      body.position.set(0, 0.62, -0.08);
+      body.castShadow = body.receiveShadow = true;
+      dogPivot.add(body);
+
+      // Subtle lighter tan back patches
+      const backPatch = new THREE.Mesh(new THREE.BoxGeometry(0.63, 0.08, 0.24), tanLightMat);
+      backPatch.position.set(0, 0.85, -0.22);
+      dogPivot.add(backPatch);
+
+      // Stepped white chest fluff
+      const chest1 = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.44, 0.22), whiteMat);
+      chest1.position.set(0, 0.58, 0.34); chest1.castShadow = true; dogPivot.add(chest1);
+      const chest2 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.22, 0.26), whiteMat);
+      chest2.position.set(0, 0.42, 0.31); dogPivot.add(chest2);
+
+      // Bright red collar + yellow tag
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.11, 0.56), collarMat);
+      collar.position.set(0, 0.84, 0.24); collar.castShadow = true; dogPivot.add(collar);
+      const tag = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.13, 0.09), tagMat);
+      tag.position.set(0, 0.78, 0.53); dogPivot.add(tag);
+
+      // Head group (pivot at neck for happy tilts & sniffing!)
+      const headG = new THREE.Group();
+      headG.position.set(0, 0.9, 0.26);
+      dogPivot.add(headG);
+
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.68, 0.64), tanMat);
+      head.position.set(0, 0.28, 0.12); head.castShadow = head.receiveShadow = true; headG.add(head);
+
+      // Vertical white forehead stripe
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.58, 0.06), whiteMat);
+      stripe.position.set(0, 0.34, 0.43); headG.add(stripe);
+
+      // Cute square dark eyes
+      for (const s of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.06), eyeMatD);
+        eye.position.set(s * 0.21, 0.34, 0.44); headG.add(eye);
+      }
+
+      // Chunky stepped white muzzle/snout + brown nose
+      const snoutBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.26, 0.28), whiteMat);
+      snoutBase.position.set(0, 0.14, 0.52); snoutBase.castShadow = true; headG.add(snoutBase);
+      const snoutTop = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.24), whiteMat);
+      snoutTop.position.set(0, 0.27, 0.54); headG.add(snoutTop);
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.12), noseMatD);
+      nose.position.set(0, 0.26, 0.66); headG.add(nose);
+
+      // Stepped floppy brown voxel ears
+      for (const s of [-1, 1]) {
+        const eg = new THREE.Group();
+        eg.position.set(s * 0.41, 0.5, 0.1);
+        const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.42, 0.38), earMat);
+        e1.position.set(s * 0.04, -0.06, 0); e1.castShadow = true; eg.add(e1);
+        const e2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.28), earMat);
+        e2.position.set(s * 0.02, 0.18, 0.02); eg.add(e2);
+        const e3 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.18), earMat);
+        e3.position.set(0, 0.25, 0.04); eg.add(e3);
+        headG.add(eg);
+      }
+
+      // Stepped upright curly voxel tail (pivot at rump for happy wagging!)
+      const tailG = new THREE.Group();
+      tailG.position.set(0, 0.84, -0.44);
+      dogPivot.add(tailG);
+      const t1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.16), tanMat);
+      t1.position.set(0, 0.08, -0.04); tailG.add(t1);
+      const t2 = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.2, 0.14), tanLightMat);
+      t2.position.set(0, 0.22, -0.1); tailG.add(t2);
+      const t3 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.22, 0.13), whiteMat);
+      t3.position.set(0, 0.36, -0.14); tailG.add(t3);
+
+      // 4 blocky tan legs with cream bands & white paws
+      const legs = [];
+      for (const [lx, lz] of [[-0.2, 0.2], [0.2, 0.2], [-0.2, -0.36], [0.2, -0.36]]) {
+        const lg = new THREE.Group();
+        lg.position.set(lx, 0.38, lz);
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.24, 0.19), tanMat);
+        upper.position.y = -0.12; upper.castShadow = true; lg.add(upper);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.08, 0.195), tanLightMat);
+        band.position.y = -0.27; lg.add(band);
+        const paw = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.09, 0.25), whiteMat);
+        paw.position.set(0, -0.34, 0.03); paw.castShadow = true; lg.add(paw);
+        dogPivot.add(lg);
+        legs.push(lg);
+      }
+
+      g.scale.setScalar(0.56);
+      g.position.set(startX, getTerrainHeight(startX, startZ), startZ);
+      worldGroup.add(g);
+      return {
+        group: g, pivot: dogPivot, headG, tailG, legs,
+        x: startX, z: startZ, dir: 0, speed: 0, phase: 0,
+        state: 'follow', // 'follow' | 'sniff' | 'play' | 'rest'
+        timer: 3.5, targetX: startX, targetZ: startZ,
+        hopT: 0, color: '#ff3b30',
+        crossPath: null, crossIdx: 0, crossCooldown: 0,
+      };
+    }
+
+    const dogStart = ensureDrySpawn(-2.1, 3.2, 0.5);
+    const companionDog = createVoxelDog(dogStart[0], dogStart[1]);
+    animalsForMap.push(companionDog);
+
+    // ---------------------------------------------------------
+    // 9. PLAYER CHARACTER
+    // ---------------------------------------------------------
+    const skinMat = createPaperMat('#e6b692', { roughness: 0.82 });
+    const faceFrontMat = createPaperMat('#ffffff', { map: createFaceTexture(), roughness: 0.84 });
+    const beardMat = createPaperMat('#943b1d', { roughness: 0.9 });
+    const beardDarkMat = createPaperMat('#7a2f16', { roughness: 0.92 });
+    const mustacheMat = createPaperMat('#a84621', { roughness: 0.88 });
+    const browMat = createPaperMat('#9e401d', { roughness: 0.88 });
+    const noseMat = createPaperMat('#c85c56', { roughness: 0.78 });
+    const mouthVoidMat = createPaperMat('#2a1510', { roughness: 0.95 });
+    const eyeWhiteMat = createPaperMat('#f5f2ec', { roughness: 0.45 });
+    const pupilMat = createPaperMat('#29201c', { roughness: 0.35 });
+    const strawMat = createPaperMat('#ffffff', { map: createStrawTexture(), roughness: 0.92 });
+    const strawBandMat = createPaperMat('#c99f33', { roughness: 0.9 });
+    const shirtMat = createPaperMat('#ffffff', { map: createFloralShirtTexture(), roughness: 0.86 });
+    const shirtPlainMat = createPaperMat('#e66d0c', { roughness: 0.86 });
+    const pantsMat = createPaperMat('#365e6d', { roughness: 0.9 });
+    const cuffMat = createPaperMat('#4a7788', { roughness: 0.88 });
+    const shoeMat = createPaperMat('#e3b324', { roughness: 0.78 });
+    const shoeSoleMat = createPaperMat('#9e7410', { roughness: 0.92 });
+
+    const character = new THREE.Group();
+    const squashGroup = new THREE.Group();
+    character.add(squashGroup);
+    const bodyRoot = new THREE.Group(); bodyRoot.position.y = 0.71; squashGroup.add(bodyRoot);
+    const torsoGroup = new THREE.Group(); bodyRoot.add(torsoGroup);
+
+    const shirtMesh = makeOutlinedMesh(createTaperedBox(0.92, 0.6, 0.74, 0.52, 0.76, 0), shirtMat, 20);
+    shirtMesh.position.y = 0.38; torsoGroup.add(shirtMesh);
+    const placket = makeOutlinedMesh(new THREE.BoxGeometry(0.08, 0.75, 0.02), shirtPlainMat, 25);
+    placket.position.set(0, 0.38, 0.285); placket.rotation.x = -0.055; torsoGroup.add(placket);
+    const neck = makeOutlinedMesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), skinMat, 25);
+    neck.position.y = 0.82; torsoGroup.add(neck);
+
+    const headGroup = new THREE.Group(); headGroup.position.set(0, 0.86, 0); torsoGroup.add(headGroup);
+    const headMesh = makeOutlinedMesh(new THREE.BoxGeometry(0.96, 1.08, 0.76), [skinMat, skinMat, skinMat, skinMat, faceFrontMat, skinMat], 24);
+    headMesh.position.set(0, 0.62, -0.02); headGroup.add(headMesh);
+    const backHair = makeOutlinedMesh(createTaperedBox(1.06, 0.42, 1.06, 0.44, 1.06), beardDarkMat, 24);
+    backHair.position.set(0, 0.61, -0.22); headGroup.add(backHair);
+    for (const s of [-1, 1]) {
+      const sb = makeOutlinedMesh(new THREE.BoxGeometry(0.17, 0.96, 0.46), beardMat, 24);
+      sb.position.set(s * 0.48, 0.56, 0.14); headGroup.add(sb);
+      const earG = new THREE.CylinderGeometry(0.17, 0.17, 0.08, 12); earG.rotateX(Math.PI / 2);
+      const ear = makeOutlinedMesh(earG, skinMat, 28); ear.position.set(s * 0.56, 0.68, -0.06); ear.scale.set(0.85, 1.15, 1); headGroup.add(ear);
+      const br = makeOutlinedMesh(new THREE.BoxGeometry(0.28, 0.075, 0.09), browMat, 24);
+      br.position.set(s * 0.22, 0.92, 0.48); br.rotation.z = s * 0.14; headGroup.add(br);
+    }
+    const browRidge = makeOutlinedMesh(createTaperedBox(0.96, 0.24, 0.96, 0.18, 0.16, -0.06), skinMat, 22);
+    browRidge.position.set(0, 0.96, 0.44); headGroup.add(browRidge);
+
+    const eyelids = [];
+    for (const s of [-1, 1]) {
+      const eg = new THREE.Group(); eg.position.set(s * 0.21, 0.78, 0.365);
+      const sg = new THREE.CylinderGeometry(0.115, 0.115, 0.05, 14); sg.rotateX(Math.PI / 2);
+      const sc = makeOutlinedMesh(sg, eyeWhiteMat, 30); sc.scale.set(1.12, 0.9, 1); eg.add(sc);
+      const pg = new THREE.CylinderGeometry(0.05, 0.05, 0.06, 12); pg.rotateX(Math.PI / 2);
+      const p = new THREE.Mesh(pg, pupilMat); p.position.set(s * 0.025, 0.012, 0.01); eg.add(p);
+      const lid = makeOutlinedMesh(new THREE.BoxGeometry(0.28, 0.11, 0.085), skinMat, 24);
+      lid.position.set(0, 0.065, 0.012); lid.rotation.z = s * 0.12; eg.add(lid); eyelids.push(lid);
+      headGroup.add(eg);
+    }
+    const nose = makeOutlinedMesh(createTaperedBox(0.26, 0.28, 0.17, 0.18, 0.34, -0.04), noseMat, 20);
+    nose.position.set(0, 0.67, 0.48); headGroup.add(nose);
+
+    const beardGroup = new THREE.Group(); beardGroup.position.set(0, 0.36, 0.34); headGroup.add(beardGroup);
+    const bShape = new THREE.Shape();
+    bShape.moveTo(-0.42, 0.08); bShape.lineTo(0.84, 0.06); bShape.lineTo(0.70, -0.44); bShape.lineTo(-0.36, -0.46); bShape.closePath();
+    const bExt = new THREE.ExtrudeGeometry(bShape, { depth: 1.04, bevelEnabled: false });
+    bExt.translate(0, 0, -0.52); bExt.rotateY(-Math.PI / 2);
+    const beardBlock = makeOutlinedMesh(bExt, beardMat, 20); beardBlock.position.set(0, -0.02, -0.1); beardGroup.add(beardBlock);
+    const mouthVoid = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.08), mouthVoidMat); mouthVoid.position.set(0, 0.09, 0.14); beardGroup.add(mouthVoid);
+    const sShape = new THREE.Shape();
+    sShape.moveTo(-0.36, -0.06); sShape.lineTo(-0.36, 0.09); sShape.lineTo(-0.20, 0.09); sShape.lineTo(-0.11, 0.18);
+    sShape.lineTo(0.11, 0.18); sShape.lineTo(0.20, 0.09); sShape.lineTo(0.36, 0.09); sShape.lineTo(0.36, -0.06);
+    sShape.lineTo(0.20, -0.06); sShape.lineTo(0.13, 0.05); sShape.lineTo(-0.13, 0.05); sShape.lineTo(-0.20, -0.06); sShape.closePath();
+    const mustache = makeOutlinedMesh(new THREE.ExtrudeGeometry(sShape, { depth: 0.15, bevelEnabled: false }), mustacheMat, 22);
+    mustache.position.set(0, 0.08, 0.09); beardGroup.add(mustache);
+
+    const hatGroup = new THREE.Group(); hatGroup.position.set(0, 1.15, -0.02); hatGroup.rotation.set(-0.04, 0, 0.05); headGroup.add(hatGroup);
+    const brimGeo = new THREE.CylinderGeometry(1.16, 1.18, 0.055, 24); brimGeo.scale(1.12, 1, 0.94);
+    const bp = brimGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) bp.setY(i, bp.getY(i) - (bp.getX(i) ** 2 * 0.4 + bp.getZ(i) ** 2 * 0.4) * 0.045);
+    brimGeo.computeVertexNormals();
+    const brimMesh = makeOutlinedMesh(brimGeo, strawMat, 26); brimMesh.position.y = 0.02; hatGroup.add(brimMesh);
+    const crown = makeOutlinedMesh(createTaperedBox(0.92, 0.88, 0.68, 0.64, 0.36, 0), strawMat, 20); crown.position.y = 0.21; hatGroup.add(crown);
+    const band = makeOutlinedMesh(createTaperedBox(0.935, 0.895, 0.88, 0.84, 0.075, 0), strawBandMat, 24); band.position.y = 0.085; hatGroup.add(band);
+
+    function buildArm(side) {
+      const armGroup = new THREE.Group(); armGroup.position.set(side * 0.38, 0.62, 0); torsoGroup.add(armGroup);
+      const sleeve = makeOutlinedMesh(createTaperedBox(0.24, 0.24, 0.19, 0.19, 0.28, 0), shirtMat, 22); sleeve.position.y = -0.11; armGroup.add(sleeve);
+      const sCuff = makeOutlinedMesh(new THREE.BoxGeometry(0.255, 0.065, 0.255), shirtPlainMat, 24); sCuff.position.y = -0.23; armGroup.add(sCuff);
+      const upper = makeOutlinedMesh(new THREE.BoxGeometry(0.115, 0.28, 0.115), skinMat, 24); upper.position.y = -0.34; armGroup.add(upper);
+      const elbowGroup = new THREE.Group(); elbowGroup.position.set(0, -0.46, 0); armGroup.add(elbowGroup);
+      const fore = makeOutlinedMesh(new THREE.BoxGeometry(0.105, 0.36, 0.105), skinMat, 24); fore.position.y = -0.18; elbowGroup.add(fore);
+      const hg = new THREE.Group(); hg.position.y = -0.38; elbowGroup.add(hg);
+      hg.add(makeOutlinedMesh(new THREE.BoxGeometry(0.135, 0.135, 0.155), skinMat, 24));
+      return { armGroup, elbowGroup, handGroup: hg };
+    }
+    const leftArm = buildArm(-1); const rightArm = buildArm(1);
+
+    function buildLeg(side) {
+      const legGroup = new THREE.Group(); legGroup.position.set(side * 0.24, 0.02, 0); bodyRoot.add(legGroup);
+      const thigh = makeOutlinedMesh(new THREE.BoxGeometry(0.17, 0.32, 0.17), pantsMat, 24); thigh.position.y = -0.16; legGroup.add(thigh);
+      const kneeGroup = new THREE.Group(); kneeGroup.position.y = -0.31; legGroup.add(kneeGroup);
+      const shin = makeOutlinedMesh(new THREE.BoxGeometry(0.16, 0.22, 0.16), pantsMat, 24); shin.position.y = -0.1; kneeGroup.add(shin);
+      const cuff = makeOutlinedMesh(new THREE.BoxGeometry(0.225, 0.095, 0.225), cuffMat, 22); cuff.position.y = -0.21; kneeGroup.add(cuff);
+      const ankle = makeOutlinedMesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), skinMat, 24); ankle.position.y = -0.27; kneeGroup.add(ankle);
+      const fg = new THREE.Group(); fg.position.y = -0.32; kneeGroup.add(fg);
+      const shoe = makeOutlinedMesh(createTaperedBox(0.135, 0.26, 0.12, 0.21, 0.09, -0.02), shoeMat, 22); shoe.position.set(0, -0.035, 0.055); fg.add(shoe);
+      const sole = makeOutlinedMesh(new THREE.BoxGeometry(0.138, 0.026, 0.264), shoeSoleMat, 24); sole.position.set(0, -0.088, 0.055); fg.add(sole);
+      return { legGroup, kneeGroup };
+    }
+    const leftLeg = buildLeg(-1); const rightLeg = buildLeg(1);
+
+    const startPos = new THREE.Vector3(0, getGroundHeightAt(0, 2.5), 2.5);
+    character.position.copy(startPos);
+    scene.add(character);
+
+    // ---------------------------------------------------------
+    // 9B. HANDHELD TOOLS & MATERIALS (Attached to Character)
+    // ---------------------------------------------------------
+    const handleMat = createPaperMat('#7c512c', { roughness: 0.9 });
+    const metalMat = createPaperMat('#7e8b91', { roughness: 0.45, metalness: 0.35 });
+    const logMat = createPaperMat('#6e4626', { roughness: 0.94 });
+    const logEndMat = createPaperMat('#cfa87c', { roughness: 0.9 });
+
+    // Kapak (Axe) in right hand
+    const toolAxe = new THREE.Group();
+    const axeShaft = makeOutlinedMesh(new THREE.BoxGeometry(0.06, 0.72, 0.06), handleMat, 24);
+    axeShaft.position.set(0, -0.18, 0.16); axeShaft.rotation.x = 1.25; toolAxe.add(axeShaft);
+    const axeHead = makeOutlinedMesh(createTaperedBox(0.08, 0.24, 0.04, 0.32, 0.22), metalMat, 22);
+    axeHead.position.set(0, -0.28, 0.44); axeHead.rotation.x = 1.25; toolAxe.add(axeHead);
+    toolAxe.visible = false;
+    rightArm.handGroup.add(toolAxe);
+
+    // Palu (Hammer) in right hand
+    const toolHammer = new THREE.Group();
+    const hamShaft = makeOutlinedMesh(new THREE.BoxGeometry(0.055, 0.56, 0.055), handleMat, 24);
+    hamShaft.position.set(0, -0.12, 0.14); hamShaft.rotation.x = 1.3; toolHammer.add(hamShaft);
+    const hamHead = makeOutlinedMesh(new THREE.BoxGeometry(0.16, 0.14, 0.32), metalMat, 24);
+    hamHead.position.set(0, -0.2, 0.38); hamHead.rotation.x = 1.3; toolHammer.add(hamHead);
+    toolHammer.visible = false;
+    rightArm.handGroup.add(toolHammer);
+
+    // Batu Api / Obor (Torch/Flint) in right hand
+    const toolTorch = new THREE.Group();
+    const torchStick = makeOutlinedMesh(new THREE.BoxGeometry(0.06, 0.48, 0.06), handleMat, 24);
+    torchStick.position.set(0, -0.1, 0.12); torchStick.rotation.x = 1.2; toolTorch.add(torchStick);
+    const torchFlame = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 0),
+      new THREE.MeshBasicMaterial({ color: '#ffae2b' })
+    );
+    torchFlame.position.set(0, -0.18, 0.36); toolTorch.add(torchFlame);
+    toolTorch.visible = false;
+    rightArm.handGroup.add(toolTorch);
+
+    // Ikatan Kayu Bakar (Carried Log Bundle) held in front of torso
+    const carriedLogs = new THREE.Group();
+    for (let i = 0; i < 3; i++) {
+      const lg = makeOutlinedMesh(new THREE.CylinderGeometry(0.09, 0.09, 0.88, 7), logMat, 28);
+      lg.rotation.z = Math.PI / 2;
+      lg.position.set(0, (i === 2 ? 0.13 : 0), (i === 2 ? 0 : (i === 0 ? -0.09 : 0.09)));
+      carriedLogs.add(lg);
+    }
+    carriedLogs.position.set(0, 0.36, 0.46);
+    carriedLogs.visible = false;
+    torsoGroup.add(carriedLogs);
+
+    function setActiveTool(name) {
+      toolAxe.visible = name === 'axe';
+      toolHammer.visible = name === 'hammer';
+      toolTorch.visible = name === 'torch';
+      carriedLogs.visible = name === 'logs';
+    }
+
+    // ---------------------------------------------------------
+    // 9C. BASE CAMP: WOODPILE, WORKBENCH, CAMPFIRE & HOUSE SITE
+    // ---------------------------------------------------------
+    const CAMP_POS = { x: -5.4, z: 2.2 };
+    const STUMP_POS = { x: -3.6, z: 5.2 };
+    const PILE_POS = { x: -6.2, z: 5.0 };
+    const FIRE_POS = { x: -4.2, z: 0.4 };
+    const HOUSE_POS = { x: -9.8, z: -0.6 };
+
+    const campGroup = new THREE.Group();
+    worldGroup.add(campGroup);
+
+    // Chopping Stump (Talenan Tebang Kayu)
+    const stumpY = getTerrainHeight(STUMP_POS.x, STUMP_POS.z);
+    const stump = makeOutlinedMesh(new THREE.CylinderGeometry(0.46, 0.56, 0.72, 8), logMat, 24);
+    stump.position.set(STUMP_POS.x, stumpY + 0.32, STUMP_POS.z); campGroup.add(stump);
+    const stumpTop = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.04, 8), logEndMat);
+    stumpTop.position.set(STUMP_POS.x, stumpY + 0.69, STUMP_POS.z); campGroup.add(stumpTop);
+
+    // Spare Axe on Workbench / Rack (Rak Alat & Meja Kerja)
+    const benchGroup = new THREE.Group();
+    const benchX = -6.8, benchZ = -2.2;
+    benchGroup.position.set(benchX, getTerrainHeight(benchX, benchZ), benchZ);
+    benchGroup.add(makeOutlinedMesh(new THREE.BoxGeometry(2.1, 0.14, 0.92), woodMat, 24)).position.y = 0.85;
+    for (const [lx, lz] of [[-0.85, -0.32], [0.85, -0.32], [-0.85, 0.32], [0.85, 0.32]]) {
+      const leg = makeOutlinedMesh(new THREE.BoxGeometry(0.14, 0.85, 0.14), woodDarkMat, 24);
+      leg.position.set(lx, 0.425, lz); benchGroup.add(leg);
+    }
+    // Decorative tools sitting on workbench (saw, hammer, flint bundle)
+    const spareSaw = makeOutlinedMesh(new THREE.BoxGeometry(0.62, 0.04, 0.14), metalMat, 24);
+    spareSaw.position.set(-0.55, 0.94, 0.05); spareSaw.rotation.y = 0.25; benchGroup.add(spareSaw);
+    const spareSawH = makeOutlinedMesh(new THREE.BoxGeometry(0.18, 0.06, 0.16), handleMat, 24);
+    spareSawH.position.set(-0.88, 0.95, 0.12); benchGroup.add(spareSawH);
+    const spareHam = makeOutlinedMesh(new THREE.BoxGeometry(0.14, 0.09, 0.24), metalMat, 24);
+    spareHam.position.set(0.35, 0.96, -0.08); benchGroup.add(spareHam);
+    const spareFlint = makeOutlinedMesh(new THREE.DodecahedronGeometry(0.12, 0), createPaperMat('#4a4e52'), 24);
+    spareFlint.position.set(0.72, 0.96, 0.12); benchGroup.add(spareFlint);
+    campGroup.add(benchGroup);
+
+    // Woodpile (Tumpukan Kayu Bakar)
+    const pileGroup = new THREE.Group();
+    const pileY = getTerrainHeight(PILE_POS.x, PILE_POS.z);
+    pileGroup.position.set(PILE_POS.x, pileY, PILE_POS.z);
+    for (let row = 0; row < 3; row++) {
+      const count = 4 - row;
+      for (let i = 0; i < count; i++) {
+        const lg = makeOutlinedMesh(new THREE.CylinderGeometry(0.13, 0.14, 1.35, 7), logMat, 28);
+        lg.rotation.x = Math.PI / 2;
+        lg.position.set((i - (count - 1) / 2) * 0.28, 0.13 + row * 0.22, 0);
+        pileGroup.add(lg);
+      }
+    }
+    campGroup.add(pileGroup);
+
+    // Campfire Stone Ring (Api Unggun)
+    const fireGroup = new THREE.Group();
+    const fireY = getTerrainHeight(FIRE_POS.x, FIRE_POS.z);
+    fireGroup.position.set(FIRE_POS.x, fireY, FIRE_POS.z);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2;
+      const st = makeOutlinedMesh(new THREE.DodecahedronGeometry(0.22, 0), createPaperMat('#8a847a'), 22);
+      st.position.set(Math.cos(a) * 0.78, 0.12, Math.sin(a) * 0.78);
+      st.scale.set(1.1, 0.65, 1.0); fireGroup.add(st);
+    }
+    const fireLogs = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const fl = makeOutlinedMesh(new THREE.CylinderGeometry(0.08, 0.09, 1.1, 6), logMat, 28);
+      fl.rotation.z = Math.PI / 2; fl.rotation.y = (i / 4) * Math.PI;
+      fl.position.y = 0.14; fireLogs.add(fl);
+    }
+    fireLogs.visible = false; fireGroup.add(fireLogs);
+
+    const flameOuter = new THREE.Mesh(
+      new THREE.ConeGeometry(0.42, 1.05, 6),
+      new THREE.MeshBasicMaterial({ color: '#ff6a14' })
+    );
+    flameOuter.position.y = 0.62;
+    const flameInner = new THREE.Mesh(
+      new THREE.ConeGeometry(0.24, 0.68, 5),
+      new THREE.MeshBasicMaterial({ color: '#ffdf4d' })
+    );
+    flameInner.position.y = 0.48;
+    const fireLight = new THREE.PointLight('#ff9a3c', 0, 12, 1.6);
+    fireLight.position.set(0, 1.2, 0);
+    flameOuter.visible = flameInner.visible = false;
+    fireGroup.add(flameOuter, flameInner, fireLight);
+    campGroup.add(fireGroup);
+
+    // Progressive Wooden House / Cabin Build Site (0 -> 4 stages)
+    const houseGroup = new THREE.Group();
+    const houseY = getTerrainHeight(HOUSE_POS.x, HOUSE_POS.z);
+    houseGroup.position.set(HOUSE_POS.x, houseY, HOUSE_POS.z);
+
+    // Stage 0: Blueprint foundation stakes
+    const hStage0 = new THREE.Group();
+    for (const [sx, sz] of [[-1.9, -1.6], [1.9, -1.6], [-1.9, 1.6], [1.9, 1.6]]) {
+      const stake = makeOutlinedMesh(new THREE.BoxGeometry(0.16, 0.65, 0.16), woodDarkMat, 24);
+      stake.position.set(sx, 0.3, sz); hStage0.add(stake);
+    }
+    houseGroup.add(hStage0);
+
+    // Stage 1: Timber floor deck
+    const hStage1 = new THREE.Group();
+    const hFloor = makeOutlinedMesh(new THREE.BoxGeometry(4.1, 0.24, 3.5), woodMat, 22);
+    hFloor.position.y = 0.14; hStage1.add(hFloor);
+    hStage1.visible = false; houseGroup.add(hStage1);
+
+    // Stage 2: Corner pillars & back/side frame beams
+    const hStage2 = new THREE.Group();
+    for (const [px, pz] of [[-1.85, -1.55], [1.85, -1.55], [-1.85, 1.55], [1.85, 1.55]]) {
+      const pil = makeOutlinedMesh(new THREE.BoxGeometry(0.28, 2.5, 0.28), woodDarkMat, 22);
+      pil.position.set(px, 1.45, pz); hStage2.add(pil);
+    }
+    const beamBack = makeOutlinedMesh(new THREE.BoxGeometry(3.95, 0.22, 0.22), woodDarkMat, 24);
+    beamBack.position.set(0, 2.6, -1.55); hStage2.add(beamBack);
+    const beamFront = makeOutlinedMesh(new THREE.BoxGeometry(3.95, 0.22, 0.22), woodDarkMat, 24);
+    beamFront.position.set(0, 2.6, 1.55); hStage2.add(beamFront);
+    hStage2.visible = false; houseGroup.add(hStage2);
+
+    // Stage 3: Full log walls with doorway & window
+    const hStage3 = new THREE.Group();
+    const wallBack = makeOutlinedMesh(new THREE.BoxGeometry(3.75, 2.35, 0.2), woodMat, 22);
+    wallBack.position.set(0, 1.42, -1.52); hStage3.add(wallBack);
+    const wallLeft = makeOutlinedMesh(new THREE.BoxGeometry(0.2, 2.35, 3.1), woodMat, 22);
+    wallLeft.position.set(-1.82, 1.42, 0); hStage3.add(wallLeft);
+    const wallRight = makeOutlinedMesh(new THREE.BoxGeometry(0.2, 2.35, 3.1), woodMat, 22);
+    wallRight.position.set(1.82, 1.42, 0); hStage3.add(wallRight);
+    const frontL = makeOutlinedMesh(new THREE.BoxGeometry(1.15, 2.35, 0.2), woodMat, 22);
+    frontL.position.set(-1.25, 1.42, 1.52); hStage3.add(frontL);
+    const frontR = makeOutlinedMesh(new THREE.BoxGeometry(1.15, 2.35, 0.2), woodMat, 22);
+    frontR.position.set(1.25, 1.42, 1.52); hStage3.add(frontR);
+    const doorTop = makeOutlinedMesh(new THREE.BoxGeometry(1.4, 0.55, 0.2), woodMat, 22);
+    doorTop.position.set(0, 2.32, 1.52); hStage3.add(doorTop);
+    const winGlow = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.72, 0.85), new THREE.MeshBasicMaterial({ color: '#ffd97a' }));
+    winGlow.position.set(1.86, 1.55, 0); hStage3.add(winGlow);
+    hStage3.visible = false; houseGroup.add(hStage3);
+
+    // Stage 4: Slanted low-poly thatched roof + warm hanging lantern
+    const hStage4 = new THREE.Group();
+    const roofGeo = new THREE.ConeGeometry(3.45, 1.85, 4);
+    roofGeo.rotateY(Math.PI / 4);
+    const roof = makeOutlinedMesh(roofGeo, createPaperMat('#d9a646', { roughness: 0.92 }), 20);
+    roof.scale.set(1.12, 1, 0.96); roof.position.y = 3.55; hStage4.add(roof);
+    const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.3, 0.24), new THREE.MeshBasicMaterial({ color: '#ffe57a' }));
+    lantern.position.set(0.75, 2.25, 1.85); hStage4.add(lantern);
+    const lanternLight = new THREE.PointLight('#ffcf66', 1.2, 9, 1.5);
+    lanternLight.position.set(0.75, 2.15, 2.05); hStage4.add(lanternLight);
+    hStage4.visible = false; houseGroup.add(hStage4);
+
+    campGroup.add(houseGroup);
+    colliders.push({ x: HOUSE_POS.x, z: HOUSE_POS.z, r: 2.35 });
+    colliders.push({ x: benchX, z: benchZ, r: 1.05 });
+
+    // Camp inventory state
+    let campWood = 2;
+    let fireLit = false;
+    let fireEnergy = 0; // 0..100
+    let houseStage = 0; // 0..4
+    let smokeTimer = 0;
+
+    const statWoodEl = document.getElementById('stat-wood');
+    const statFireEl = document.getElementById('stat-fire');
+    const statHouseEl = document.getElementById('stat-house');
+    function updateCampUI() {
+      statWoodEl.textContent = `🪵 Kayu: ${campWood}`;
+      statFireEl.textContent = fireLit ? '🔥 Api: Menyala' : '🔥 Api: Padam';
+      statFireEl.classList.toggle('lit', fireLit);
+      statHouseEl.textContent = `🏠 Rumah: ${houseStage}/4`;
+      statHouseEl.classList.toggle('done', houseStage >= 4);
+    }
+    function applyHouseStage() {
+      hStage1.visible = houseStage >= 1;
+      hStage2.visible = houseStage >= 2;
+      hStage3.visible = houseStage >= 3;
+      hStage4.visible = houseStage >= 4;
+    }
+    updateCampUI();
+
+    // ---------------------------------------------------------
+    // 10. DUST / WATER SPLASH PARTICLES + AUDIO
+    // ---------------------------------------------------------
+    const dustPool = [];
+    const dustGeo = new THREE.DodecahedronGeometry(0.16, 0);
+    for (let i = 0; i < 42; i++) {
+      const m = new THREE.Mesh(dustGeo, new THREE.MeshStandardMaterial({ color: '#dfd0b8', roughness: 0.9, flatShading: true, transparent: true, opacity: 0.78 }));
+      m.visible = false; scene.add(m);
+      dustPool.push({ mesh: m, vel: new THREE.Vector3(), life: 0, maxLife: 0.45 });
+    }
+    function spawnParticles(x, y, z, count = 4, power = 1, color = '#dfd0b8') {
+      let spawned = 0;
+      for (const p of dustPool) {
+        if (p.life <= 0) {
+          p.life = p.maxLife = randRange(0.28, 0.48);
+          p.mesh.visible = true;
+          p.mesh.material.color.set(color);
+          p.mesh.position.set(x + randRange(-0.22, 0.22), y + 0.08, z + randRange(-0.22, 0.22));
+          p.mesh.scale.setScalar(randRange(0.6, 1.15));
+          const a = rand() * Math.PI * 2;
+          p.vel.set(Math.cos(a) * randRange(0.7, 1.6) * power, randRange(0.9, 2.0) * power, Math.sin(a) * randRange(0.7, 1.6) * power);
+          if (++spawned >= count) break;
+        }
+      }
+    }
+
+    let audioCtx = null, soundEnabled = true;
+    function unlockAudio() {
+      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(f1, f2, dur, vol = 0.04, type = 'triangle') {
+      if (!soundEnabled || !audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(f1, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+      g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(now); osc.stop(now + dur);
+    }
+
+    // ---------------------------------------------------------
+    // 11. INPUT (KEYBOARD + TOUCH + MOUSE DRAG)
+    // ---------------------------------------------------------
+    const keys = {};
+    let touchJumpQueued = false, touchRunning = false, joyVec = { x: 0, y: 0 };
+    let camYaw = 0.32, camPitch = 0.34, camDist = 8.4;
+
+    const storyInputEl = document.getElementById('story-input');
+    window.addEventListener('keydown', (e) => {
+      if (document.activeElement === storyInputEl) return;
+      unlockAudio();
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+    let isDragging = false, dragId = null, lastX = 0, lastY = 0;
+    container.addEventListener('pointerdown', (e) => {
+      unlockAudio(); if (e.button === 2) return;
+      isDragging = true; dragId = e.pointerId; lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging || e.pointerId !== dragId) return;
+      camYaw -= (e.clientX - lastX) * 0.0065;
+      camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - lastY) * 0.0055, 0.12, 1.15);
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('pointerup', (e) => { if (e.pointerId === dragId) { isDragging = false; dragId = null; } });
+    window.addEventListener('wheel', (e) => { camDist = THREE.MathUtils.clamp(camDist + e.deltaY * 0.007, 4.0, 18.0); }, { passive: true });
+
+    const joyWrap = document.getElementById('joy-wrap'), joyKnob = document.getElementById('joy-knob');
+    let joyId = null;
+    function updateJoy(cx, cy) {
+      const r = joyWrap.getBoundingClientRect(), ox = r.left + r.width / 2, oy = r.top + r.height / 2, maxR = r.width * 0.36;
+      let dx = cx - ox, dy = cy - oy, d = Math.hypot(dx, dy);
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+      joyVec.x = dx / maxR; joyVec.y = dy / maxR;
+    }
+    joyWrap.addEventListener('pointerdown', (e) => { unlockAudio(); e.stopPropagation(); joyId = e.pointerId; joyWrap.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+    joyWrap.addEventListener('pointermove', (e) => { if (e.pointerId === joyId) { e.stopPropagation(); updateJoy(e.clientX, e.clientY); } });
+    const endJoy = (e) => { if (e.pointerId === joyId) { joyId = null; joyKnob.style.transform = 'translate(0,0)'; joyVec.x = joyVec.y = 0; } };
+    joyWrap.addEventListener('pointerup', endJoy); joyWrap.addEventListener('pointercancel', endJoy);
+
+    const btnTouchJump = document.getElementById('btn-touch-jump'), btnTouchRun = document.getElementById('btn-touch-run');
+    btnTouchJump.addEventListener('pointerdown', (e) => { unlockAudio(); e.stopPropagation(); touchJumpQueued = true; btnTouchJump.classList.add('pressed'); });
+    btnTouchJump.addEventListener('pointerup', () => btnTouchJump.classList.remove('pressed'));
+    btnTouchRun.addEventListener('pointerdown', (e) => { unlockAudio(); e.stopPropagation(); touchRunning = true; btnTouchRun.classList.add('pressed'); });
+    btnTouchRun.addEventListener('pointerup', () => { touchRunning = false; btnTouchRun.classList.remove('pressed'); });
+    btnTouchRun.addEventListener('pointercancel', () => { touchRunning = false; btnTouchRun.classList.remove('pressed'); });
+
+    // UI Buttons
+    const hudState = document.getElementById('hud-state');
+
+    let autoEnabled = true;
+    const btnAutoEl = document.getElementById('btn-auto');
+    let idleTimer = 0;
+    let autoTask = null; // { kind: 'gather'|'deliver'|'fire'|'build'|'warm', phase: 'goto'|'work', t: 0 }
+    let autoActionEmote = null; // 'chop' | 'hammer' | 'fire' | 'carry' | 'warm'
+
+    btnAutoEl.addEventListener('click', () => {
+      autoEnabled = !autoEnabled;
+      btnAutoEl.classList.toggle('active', autoEnabled);
+      btnAutoEl.textContent = autoEnabled ? 'Auto: On' : 'Auto: Off';
+      if (!autoEnabled) {
+        autoTask = null; autoActionEmote = null; setActiveTool(null);
+      }
+    });
+
+    let cinematicMode = false;
+    let cineAngle = 0.0;
+    const btnCineEl = document.getElementById('btn-cine');
+    btnCineEl.addEventListener('click', () => {
+      cinematicMode = !cinematicMode;
+      btnCineEl.classList.toggle('active', cinematicMode);
+      document.body.classList.toggle('cinematic', cinematicMode);
+    });
+
+    let timeMode = 'day'; // 'day' | 'dusk' | 'night'
+    let isDusk = false;
+    const btnMoodEl = document.getElementById('btn-mood');
+    function applyMood(mode) {
+      if (mode === true) mode = 'dusk';
+      if (mode === false) mode = 'day';
+      timeMode = mode;
+      isDusk = (mode === 'dusk');
+      const isNight = (mode === 'night');
+      btnMoodEl.classList.toggle('active', mode !== 'day');
+      btnMoodEl.textContent = isNight ? 'Malam' : (isDusk ? 'Senja' : 'Siang');
+      paintSky(mode);
+      stars.visible = isNight;
+      fireflies.visible = isNight;
+      if (isNight) {
+        scene.fog.color.set('#0e1729');
+        hemiLight.color.set('#6f8cc9');
+        hemiLight.groundColor.set('#141f2a');
+        hemiLight.intensity = 0.36;
+        keyLight.color.set('#b8d0ff');
+        keyLight.intensity = 0.72;
+        rimLight.color.set('#3d5a8a');
+        waterMat.color.set('#1c4c63');
+        renderer.toneMappingExposure = 0.95;
+      } else if (isDusk) {
+        scene.fog.color.set('#c89e74');
+        hemiLight.color.set('#ffd29d');
+        hemiLight.groundColor.set('#3d4230');
+        hemiLight.intensity = 0.72;
+        keyLight.color.set('#ff9b4a');
+        keyLight.intensity = 2.25;
+        rimLight.color.set('#7aa0c4');
+        waterMat.color.set('#4a8599');
+        renderer.toneMappingExposure = 1.04;
+      } else {
+        scene.fog.color.set('#d6eaf2');
+        scene.fog.density = 0.0155;
+        hemiLight.color.set('#e8f6ff');
+        hemiLight.groundColor.set('#526b48');
+        hemiLight.intensity = 0.95;
+        keyLight.color.set('#ffe6b8');
+        keyLight.intensity = 1.85;
+        rimLight.color.set('#b4dff0');
+        waterMat.color.set('#3aa8bd');
+        renderer.toneMappingExposure = 1.05;
+      }
+    }
+    btnMoodEl.addEventListener('click', () => {
+      const next = timeMode === 'day' ? 'dusk' : timeMode === 'dusk' ? 'night' : 'day';
+      applyMood(next);
+    });
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      unlockAudio(); soundEnabled = !soundEnabled;
+      e.currentTarget.classList.toggle('active', soundEnabled);
+      e.currentTarget.textContent = soundEnabled ? 'Suara: On' : 'Suara: Off';
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      character.position.copy(startPos); velY = 0; facingYaw = 0; camYaw = 0.32; camPitch = 0.34; camDist = 8.4;
+    });
+
+    // ---------------------------------------------------------
+    // 12. MINIMAP DRAWING (Shows River, Bridge, Animals, Player)
+    // ---------------------------------------------------------
+    const mmCanvas = document.getElementById('minimap');
+    const mmCtx = mmCanvas.getContext('2d');
+    const mmW = mmCanvas.width;
+    const mapRange = PLAY_RADIUS * 1.1;
+
+    function toMM(x, z) {
+      return [((x / mapRange) * 0.5 + 0.5) * mmW, ((z / mapRange) * 0.5 + 0.5) * mmW];
+    }
+
+    // Assign campfire gathering ring angles for Night Mode
+    animalsForMap.forEach((a, idx) => { a.campSlot = (idx / Math.max(1, animalsForMap.length)) * Math.PI * 2; });
+
+    // Pre-render static terrain/river/bridge layer to offscreen canvas for 60fps
+    const mmBg = document.createElement('canvas');
+    mmBg.width = mmBg.height = mmW;
+    const bgCtx = mmBg.getContext('2d');
+    bgCtx.fillStyle = '#4e7c44'; bgCtx.fillRect(0, 0, mmW, mmW);
+
+    // Draw river ribbon
+    bgCtx.beginPath();
+    for (let z = -mapRange; z <= mapRange; z += 4) {
+      const [mx, my] = toMM(riverCenterX(z), z);
+      if (z === -mapRange) bgCtx.moveTo(mx, my); else bgCtx.lineTo(mx, my);
+    }
+    bgCtx.strokeStyle = '#3aa8bd';
+    bgCtx.lineWidth = 6;
+    bgCtx.lineCap = 'round';
+    bgCtx.stroke();
+
+    // Draw bridge
+    const [bx1, by1] = toMM(BRIDGE_CX - BRIDGE_HW, BRIDGE_Z);
+    const [bx2, by2] = toMM(BRIDGE_CX + BRIDGE_HW, BRIDGE_Z);
+    bgCtx.strokeStyle = '#b57b42'; bgCtx.lineWidth = 4;
+    bgCtx.beginPath(); bgCtx.moveTo(bx1, by1); bgCtx.lineTo(bx2, by2); bgCtx.stroke();
+
+    // Draw stepping stones
+    const [sx1, sy1] = toMM(stoneCx - stoneHw, stoneZ);
+    const [sx2, sy2] = toMM(stoneCx + stoneHw, stoneZ);
+    bgCtx.strokeStyle = '#cfc9be'; bgCtx.lineWidth = 2.5; bgCtx.setLineDash([2, 3]);
+    bgCtx.beginPath(); bgCtx.moveTo(sx1, sy1); bgCtx.lineTo(sx2, sy2); bgCtx.stroke(); bgCtx.setLineDash([]);
+
+    function drawMinimap() {
+      mmCtx.drawImage(mmBg, 0, 0);
+      // Wildlife dots
+      for (const a of animalsForMap) {
+        const [ax, ay] = toMM(a.x, a.z);
+        mmCtx.fillStyle = a.color;
+        const r = a === companionDog ? 3.2 : 2.3;
+        mmCtx.beginPath(); mmCtx.arc(ax, ay, r, 0, Math.PI * 2); mmCtx.fill();
+        if (a === companionDog) {
+          mmCtx.strokeStyle = '#fff5b0'; mmCtx.lineWidth = 1.2; mmCtx.stroke();
+        }
+      }
+      // Waterfall marker on minimap
+      const [wfx, wfy] = toMM(WF_X, WF_Z);
+      mmCtx.fillStyle = '#9beeff';
+      mmCtx.beginPath(); mmCtx.arc(wfx, wfy, 3.6, 0, Math.PI * 2); mmCtx.fill();
+      // Campfire & House markers on minimap
+      const [hx, hy] = toMM(HOUSE_POS.x, HOUSE_POS.z);
+      mmCtx.fillStyle = houseStage >= 4 ? '#d9a646' : '#a87d4b';
+      mmCtx.fillRect(hx - 3.5, hy - 3.5, 7, 7);
+      const [fx, fy] = toMM(FIRE_POS.x, FIRE_POS.z);
+      mmCtx.fillStyle = fireLit ? '#ff6a14' : '#7a756c';
+      mmCtx.beginPath(); mmCtx.arc(fx, fy, 2.8, 0, Math.PI * 2); mmCtx.fill();
+      // Player arrow
+      const [px, py] = toMM(character.position.x, character.position.z);
+      mmCtx.save();
+      mmCtx.translate(px, py);
+      mmCtx.rotate(-facingYaw + Math.PI);
+      mmCtx.fillStyle = '#ff6b1a';
+      mmCtx.strokeStyle = '#ffffff';
+      mmCtx.lineWidth = 1.4;
+      mmCtx.beginPath();
+      mmCtx.moveTo(0, -5); mmCtx.lineTo(3.8, 4); mmCtx.lineTo(0, 2); mmCtx.lineTo(-3.8, 4); mmCtx.closePath();
+      mmCtx.fill(); mmCtx.stroke();
+      mmCtx.restore();
+    }
+
+    // ---------------------------------------------------------
+    // 12B. STORY DIRECTOR (Local Natural-Language Action Sequencer)
+    // ---------------------------------------------------------
+    const btnStoryRun = document.getElementById('btn-story-run');
+    const btnStoryStop = document.getElementById('btn-story-stop');
+    const storyStatusEl = document.getElementById('story-status');
+    let storyQueue = [];
+    let storyIndex = 0;
+    let storyStepTimer = 0;
+    let storyActive = false;
+    let storyEmote = null; // 'dance' | 'wave' | 'spin' | null
+
+    function findNearestAnimalPos(list) {
+      if (!list.length) return null;
+      let best = list[0], bestD = Infinity;
+      for (const a of list) {
+        const d = Math.hypot(a.x - character.position.x, a.z - character.position.z);
+        if (d < bestD) { bestD = d; best = a; }
+      }
+      return best;
+    }
+
+    function parseCount(text) {
+      const m = text.match(/(\d+)\s*(kali|x)?/);
+      if (m) return Math.min(8, Math.max(1, parseInt(m[1], 10)));
+      if (/dua\s*kali/.test(text)) return 2;
+      if (/tiga\s*kali/.test(text)) return 3;
+      if (/empat\s*kali/.test(text)) return 4;
+      if (/lima\s*kali/.test(text)) return 5;
+      return 1;
+    }
+
+    function parseStory(raw) {
+      const clauses = raw
+        .toLowerCase()
+        .split(/(?:,|\.|;|\blalu\b|\bkemudian\b|\bsetelah itu\b|\bdan\b|\bthen\b|\band\b)/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      const actions = [];
+      for (const c of clauses) {
+        const isRun = /(lari|berlari|cepat|ngebut|run|sprint)/.test(c);
+
+        if (/(cari kayu|tebang|kayu bakar|chop|gather)/.test(c)) {
+          actions.push({ type: 'camp', kind: 'gather', label: 'Mencari kayu bakar' });
+        } else if (/(buat api|nyalakan api|api unggun|campfire|fire)/.test(c)) {
+          actions.push({ type: 'camp', kind: 'fire', label: 'Membuat api unggun' });
+        } else if (/(bangun rumah|rumah|pondok|build|house|cabin)/.test(c)) {
+          actions.push({ type: 'camp', kind: 'build', label: 'Membangun rumah kayu' });
+        }
+
+        if (/(sinematik|cinematic|film)/.test(c)) {
+          cinematicMode = true; btnCineEl.classList.add('active'); document.body.classList.add('cinematic');
+        }
+        if (/(malam|night|bintang)/.test(c)) {
+          actions.push({ type: 'mood', mode: 'night', label: 'Mengubah suasana ke malam' });
+        } else if (/(senja|sore|dusk|sunset)/.test(c)) {
+          actions.push({ type: 'mood', mode: 'dusk', label: 'Mengubah suasana ke senja' });
+        } else if (/(siang|pagi|cerah|day|morning)/.test(c)) {
+          actions.push({ type: 'mood', mode: 'day', label: 'Mengubah suasana ke siang' });
+        }
+
+        if (/(jembatan|bridge)/.test(c)) {
+          actions.push({ type: 'goto', target: 'bridge', run: isRun, label: (isRun ? 'Berlari' : 'Berjalan') + ' ke jembatan' });
+        } else if (/(sungai|air|river|tepi)/.test(c)) {
+          actions.push({ type: 'goto', target: 'river', run: isRun, label: (isRun ? 'Berlari' : 'Berjalan') + ' ke sungai' });
+        } else if (/(batu|tengah|pedestal|awal|start)/.test(c)) {
+          actions.push({ type: 'goto', target: 'start', run: isRun, label: (isRun ? 'Berlari' : 'Berjalan') + ' ke batu tengah' });
+        } else if (/(rusa|deer)/.test(c)) {
+          actions.push({ type: 'goto', target: 'deer', run: isRun, label: 'Mendekati rusa' });
+        } else if (/(kelinci|rabbit)/.test(c)) {
+          actions.push({ type: 'goto', target: 'rabbit', run: isRun, label: 'Mendekati kelinci' });
+        } else if (/(anjing|dog|puppy|guk|panggil anjing)/.test(c)) {
+          actions.push({ type: 'camp', kind: 'call_dog', label: 'Memanggil anjing sahabat' });
+        } else if (/(rubah|fox)/.test(c)) {
+          actions.push({ type: 'goto', target: 'fox', run: isRun, label: 'Mendekati rubah' });
+        } else if (/(maju|depan|utara|forward)/.test(c)) {
+          actions.push({ type: 'moveDir', dx: 0, dz: -1, run: isRun, dur: 2.0, label: 'Bergerak maju' });
+        } else if (/(mundur|belakang|selatan|back)/.test(c)) {
+          actions.push({ type: 'moveDir', dx: 0, dz: 1, run: isRun, dur: 2.0, label: 'Bergerak mundur' });
+        } else if (/(kiri|barat|left)/.test(c)) {
+          actions.push({ type: 'moveDir', dx: -1, dz: 0, run: isRun, dur: 2.0, label: 'Bergerak ke kiri' });
+        } else if (/(kanan|timur|right)/.test(c)) {
+          actions.push({ type: 'moveDir', dx: 1, dz: 0, run: isRun, dur: 2.0, label: 'Bergerak ke kanan' });
+        } else if (isRun && !/(lompat|loncat|jump|menari|joget|sapa|putar)/.test(c)) {
+          actions.push({ type: 'moveDir', dx: 0, dz: -1, run: true, dur: 2.2, label: 'Berlari ke depan' });
+        } else if (/(jalan|berjalan|walk)/.test(c) && !/(lompat|loncat|jump)/.test(c)) {
+          actions.push({ type: 'moveDir', dx: 0, dz: -1, run: false, dur: 2.2, label: 'Berjalan ke depan' });
+        }
+
+        if (/(lompat|melompat|loncat|jump)/.test(c)) {
+          const n = parseCount(c);
+          for (let i = 0; i < n; i++) {
+            actions.push({ type: 'jump', label: n > 1 ? `Melompat (${i + 1}/${n})` : 'Melompat' });
+          }
+        }
+        if (/(menari|joget|gembira|senang|dance|party)/.test(c)) {
+          actions.push({ type: 'emote', emote: 'dance', dur: 3.2, label: 'Menari gembira' });
+        }
+        if (/(sapa|lambai|hai|halo|wave)/.test(c)) {
+          actions.push({ type: 'emote', emote: 'wave', dur: 2.6, label: 'Melambaikan tangan' });
+        }
+        if (/(putar|berputar|sekeliling|tengok|spin|turn)/.test(c)) {
+          actions.push({ type: 'emote', emote: 'spin', dur: 2.2, label: 'Berputar melihat sekitar' });
+        }
+        if (/(diam|istirahat|berhenti|tunggu|duduk|idle|stop|rest)/.test(c)) {
+          actions.push({ type: 'wait', dur: 2.0, label: 'Istirahat sejenak' });
+        }
+      }
+      return actions;
+    }
+
+    function stopStory(reason = 'Cerita dihentikan.') {
+      storyActive = false;
+      storyQueue = [];
+      storyIndex = 0;
+      storyEmote = null;
+      btnStoryStop.style.display = 'none';
+      btnStoryRun.style.display = 'inline-block';
+      storyStatusEl.textContent = reason;
+    }
+
+    function startStory(text) {
+      unlockAudio();
+      const trimmed = (text || '').trim();
+      if (!trimmed) {
+        storyStatusEl.textContent = 'Tulis cerita dulu ya!';
+        return;
+      }
+      const parsed = parseStory(trimmed);
+      if (!parsed.length) {
+        storyStatusEl.textContent = 'Coba kata: jembatan, sungai, rusa, kelinci, lari, lompat, menari, sapa, senja.';
+        return;
+      }
+      storyQueue = parsed;
+      storyIndex = 0;
+      storyStepTimer = 0;
+      storyActive = true;
+      storyEmote = null;
+      btnStoryStop.style.display = 'inline-block';
+      btnStoryRun.style.display = 'none';
+      storyStatusEl.textContent = `1/${storyQueue.length}: ${storyQueue[0].label}`;
+      storyInputEl.blur();
+    }
+
+    btnStoryRun.addEventListener('click', () => startStory(storyInputEl.value));
+    btnStoryStop.addEventListener('click', () => stopStory('Cerita dihentikan.'));
+    storyInputEl.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') startStory(storyInputEl.value);
+    });
+    document.querySelectorAll('.story-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const txt = chip.getAttribute('data-story');
+        storyInputEl.value = txt;
+        startStory(txt);
+      });
+    });
+
+    // ---------------------------------------------------------
+    // 13. MAIN LOOP (60 FPS, Delta Time)
+    // ---------------------------------------------------------
+    let velY = 0, isGrounded = true, facingYaw = 0, walkPhase = 0, stepCooldown = 0;
+    let blendMove = 0, blendRun = 0, squashX = 1, squashY = 1;
+    let blinkTimer = 2.6, blinkTime = 0, beardJiggle = 0, beardVel = 0;
+    const camLookTarget = new THREE.Vector3(), desiredCamPos = new THREE.Vector3();
+    const forwardVec = new THREE.Vector3(), rightVec = new THREE.Vector3(), moveDir = new THREE.Vector3();
+    const clock = new THREE.Clock();
+
+    function shortestAngleDiff(a, b) {
+      let d = (b - a + Math.PI) % (Math.PI * 2) - Math.PI;
+      return d < -Math.PI ? d + Math.PI * 2 : d;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // 1. Player Movement (Manual overrides Story Director)
+      let inX = joyVec.x, inZ = joyVec.y;
+      if (keys['KeyW'] || keys['ArrowUp']) inZ -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) inZ += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) inX -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) inX += 1;
+
+      const manualMove = Math.hypot(inX, inZ) > 0.08 || keys['Space'] || touchJumpQueued;
+      if (manualMove) {
+        idleTimer = 0;
+        if (autoTask) { autoTask = null; autoActionEmote = null; setActiveTool(null); }
+        if (storyActive) stopStory('Kontrol manual aktif.');
+      } else if (!storyActive && autoEnabled) {
+        idleTimer += dt;
+      }
+      autoActionEmote = null;
+
+      let inputMag = Math.min(1, Math.hypot(inX, inZ));
+      let isRunning = inputMag > 0.1 && (keys['ShiftLeft'] || keys['ShiftRight'] || touchRunning);
+      let wantJump = keys['Space'] || touchJumpQueued;
+      touchJumpQueued = false;
+      storyEmote = null;
+
+      forwardVec.set(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+      rightVec.set(Math.cos(camYaw), 0, -Math.sin(camYaw));
+      moveDir.set(0, 0, 0).addScaledVector(rightVec, inX).addScaledVector(forwardVec, -inZ);
+      if (moveDir.lengthSq() > 0.001) moveDir.normalize();
+
+      // Story Director execution when active
+      if (storyActive && storyIndex < storyQueue.length) {
+        const act = storyQueue[storyIndex];
+        storyStepTimer += dt;
+        storyStatusEl.textContent = `${storyIndex + 1}/${storyQueue.length}: ${act.label}`;
+        let done = false;
+
+        if (act.type === 'camp') {
+          if (act.kind === 'call_dog') {
+            companionDog.state = 'follow';
+            companionDog.timer = 6.0;
+            companionDog.hopT = 0;
+            playTone(520, 760, 0.12, 0.04, 'triangle');
+          } else {
+            autoTask = { kind: act.kind, phase: 'goto', t: 0 }; idleTimer = 5;
+          }
+          stopStory('Menjalankan tugas: ' + act.label);
+          done = true;
+        } else if (act.type === 'mood') {
+          applyMood(act.mode || 'day');
+          done = true;
+        } else if (act.type === 'jump') {
+          if (storyStepTimer < 0.15 && isGrounded) {
+            wantJump = true;
+          } else if (storyStepTimer > 0.35 && isGrounded) {
+            done = true;
+          }
+        } else if (act.type === 'wait') {
+          if (storyStepTimer >= act.dur) done = true;
+        } else if (act.type === 'emote') {
+          storyEmote = act.emote;
+          if (act.emote === 'spin') facingYaw += dt * 3.8;
+          if (storyStepTimer >= act.dur) done = true;
+        } else if (act.type === 'moveDir') {
+          moveDir.set(0, 0, 0).addScaledVector(rightVec, act.dx).addScaledVector(forwardVec, -act.dz).normalize();
+          inputMag = 1;
+          isRunning = act.run;
+          if (storyStepTimer >= act.dur) done = true;
+        } else if (act.type === 'goto') {
+          let tx = 0, tz = 2.5, arriveR = 2.6;
+          if (act.target === 'bridge') { tx = BRIDGE_CX; tz = BRIDGE_Z; arriveR = 2.2; }
+          else if (act.target === 'river') { tx = riverCenterX(character.position.z) - riverHalfWidth(character.position.z) - 1.2; tz = character.position.z; arriveR = 2.2; }
+          else if (act.target === 'start') { tx = 0; tz = 2.5; arriveR = 1.8; }
+          else if (act.target === 'deer') { const a = findNearestAnimalPos(deerList); if (a) { tx = a.x; tz = a.z; arriveR = 4.2; } }
+          else if (act.target === 'rabbit') { const a = findNearestAnimalPos(rabbitList); if (a) { tx = a.x; tz = a.z; arriveR = 3.2; } }
+          else if (act.target === 'fox') { const a = findNearestAnimalPos(foxList); if (a) { tx = a.x; tz = a.z; arriveR = 4.0; } }
+
+          const dx = tx - character.position.x;
+          const dz = tz - character.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist <= arriveR || storyStepTimer > 14.0) {
+            done = true;
+          } else {
+            moveDir.set(dx / dist, 0, dz / dist);
+            inputMag = 1;
+            isRunning = act.run;
+          }
+        }
+
+        if (done) {
+          storyIndex++;
+          storyStepTimer = 0;
+          if (storyIndex >= storyQueue.length) {
+            stopStory('Cerita selesai!');
+          }
+        }
+      }
+
+      // Autonomous Survival Mode when idle (no manual input & no active story)
+      if (!manualMove && !storyActive && (autoTask || (autoEnabled && idleTimer > 2.5))) {
+        if (!autoTask) {
+          if (timeMode === 'night') {
+            if (!fireLit) autoTask = { kind: 'fire', phase: 'goto', t: 0 };
+            else autoTask = { kind: 'coffee', phase: 'goto', t: 0 };
+          } else if (campWood < 2) {
+            autoTask = { kind: 'gather', phase: 'goto', t: 0 };
+          } else if (!fireLit) {
+            autoTask = { kind: 'fire', phase: 'goto', t: 0 };
+          } else if (houseStage < 4 && campWood >= 2) {
+            autoTask = { kind: 'build', phase: 'goto', t: 0 };
+          } else if (campWood < 4) {
+            autoTask = { kind: 'gather', phase: 'goto', t: 0 };
+          } else {
+            const rAct = Math.random();
+            autoTask = { kind: rAct < 0.35 ? 'eat' : (rAct < 0.7 ? 'rest' : 'warm'), phase: 'goto', t: 0 };
+          }
+        }
+        const task = autoTask;
+        task.t += dt;
+
+        let tx = STUMP_POS.x, tz = STUMP_POS.z, arriveR = 1.65;
+        if (task.kind === 'deliver') { tx = PILE_POS.x + 1.0; tz = PILE_POS.z; arriveR = 1.6; }
+        else if (task.kind === 'fire' || task.kind === 'warm' || task.kind === 'coffee' || task.kind === 'eat' || task.kind === 'rest') { tx = FIRE_POS.x + 1.45; tz = FIRE_POS.z + 0.9; arriveR = 1.45; }
+        else if (task.kind === 'build' || task.kind === 'sleep') { tx = HOUSE_POS.x + 2.55; tz = HOUSE_POS.z + 1.85; arriveR = 1.5; }
+
+        if (task.phase === 'goto') {
+          setActiveTool(task.kind === 'gather' ? 'axe' : task.kind === 'deliver' ? 'logs' : task.kind === 'build' ? 'hammer' : task.kind === 'fire' ? 'torch' : null);
+          const dx = tx - character.position.x, dz = tz - character.position.z;
+          const d = Math.hypot(dx, dz);
+          if (d <= arriveR) {
+            task.phase = 'work'; task.t = 0;
+            facingYaw = Math.atan2(
+              (task.kind === 'build' ? HOUSE_POS.x : task.kind === 'fire' || task.kind === 'warm' ? FIRE_POS.x : task.kind === 'deliver' ? PILE_POS.x : STUMP_POS.x) - character.position.x,
+              (task.kind === 'build' ? HOUSE_POS.z : task.kind === 'fire' || task.kind === 'warm' ? FIRE_POS.z : task.kind === 'deliver' ? PILE_POS.z : STUMP_POS.z) - character.position.z
+            );
+          } else {
+            moveDir.set(dx / d, 0, dz / d);
+            inputMag = 0.85;
+            if (task.kind === 'deliver') autoActionEmote = 'carry';
+          }
+        } else {
+          if (task.kind === 'gather') {
+            autoActionEmote = 'chop'; setActiveTool('axe');
+            if (Math.sin(task.t * 10) > 0.92 && Math.random() < 0.35) {
+              spawnParticles(STUMP_POS.x, stumpY + 0.72, STUMP_POS.z, 2, 0.7, '#d8ad78');
+              playTone(155, 70, 0.08, 0.03, 'square');
+            }
+            if (task.t >= 3.2) {
+              autoTask = { kind: 'deliver', phase: 'goto', t: 0 };
+            }
+          } else if (task.kind === 'deliver') {
+            campWood += 2; updateCampUI();
+            setActiveTool(null);
+            autoTask = null;
+          } else if (task.kind === 'fire') {
+            autoActionEmote = 'fire'; setActiveTool('torch');
+            fireLogs.visible = true;
+            if (Math.random() < 0.22) spawnParticles(FIRE_POS.x, fireY + 0.3, FIRE_POS.z, 1, 0.6, '#ffcf4a');
+            if (task.t >= 2.8) {
+              campWood = Math.max(0, campWood - 1);
+              fireLit = true; fireEnergy = 100;
+              flameOuter.visible = flameInner.visible = true;
+              updateCampUI(); setActiveTool(null); autoTask = null;
+              playTone(220, 440, 0.18, 0.04, 'triangle');
+            }
+          } else if (task.kind === 'build') {
+            autoActionEmote = 'hammer'; setActiveTool('hammer');
+            if (Math.sin(task.t * 12) > 0.92 && Math.random() < 0.4) {
+              spawnParticles(HOUSE_POS.x + 1.8, houseY + 1.2, HOUSE_POS.z + 1.2, 2, 0.7, '#e2be8a');
+              playTone(280, 140, 0.06, 0.03, 'square');
+            }
+            if (task.t >= 3.5) {
+              if (houseStage < 4) {
+                campWood = Math.max(0, campWood - 2);
+                houseStage++; applyHouseStage(); updateCampUI();
+                spawnParticles(HOUSE_POS.x, houseY + 1.6, HOUSE_POS.z, 10, 1.4, '#f5d79b');
+                playTone(320, 560, 0.18, 0.045, 'triangle');
+              }
+              setActiveTool(null); autoTask = null;
+            }
+          } else if (task.kind === 'warm') {
+            autoActionEmote = 'warm'; setActiveTool(null);
+            if (task.t >= 4.0) autoTask = null;
+          } else if (task.kind === 'rest') {
+            character.position.x = chairX; character.position.z = chairZ;
+            facingYaw = Math.atan2(FIRE_POS.x - chairX, FIRE_POS.z - chairZ);
+            autoActionEmote = 'rest'; setActiveTool(null);
+            if (task.t >= 4.2) autoTask = null;
+          } else if (task.kind === 'eat') {
+            character.position.x = chairX; character.position.z = chairZ;
+            facingYaw = Math.atan2(FIRE_POS.x - chairX, FIRE_POS.z - chairZ);
+            autoActionEmote = 'eat'; setActiveTool(null);
+            if (task.t >= 4.0) autoTask = null;
+          } else if (task.kind === 'coffee') {
+            character.position.x = chairX; character.position.z = chairZ;
+            facingYaw = Math.atan2(FIRE_POS.x - chairX, FIRE_POS.z - chairZ);
+            autoActionEmote = 'coffee'; setActiveTool(null);
+            if (task.t >= 5.0) autoTask = { kind: 'sleep', phase: 'goto', t: 0 };
+          } else if (task.kind === 'sleep') {
+            autoActionEmote = 'sleep'; setActiveTool(null);
+            if (task.t >= 6.0) autoTask = null;
+          }
+        }
+      }
+
+      const inWater = character.position.y < WATER_LEVEL - 0.1;
+      const speedMult = inWater ? 0.65 : 1.0;
+      const speed = inputMag * (isRunning ? 8.2 : 4.5) * speedMult;
+      let rx = character.position.x + moveDir.x * speed * dt;
+      let rz = character.position.z + moveDir.z * speed * dt;
+
+      // Collisions
+      for (const c of colliders) {
+        const dx = rx - c.x, dz = rz - c.z, d = Math.hypot(dx, dz), minD = 0.44 + c.r;
+        if (d < minD && d > 0.0001) { rx = c.x + (dx / d) * minD; rz = c.z + (dz / d) * minD; }
+      }
+      const distC = Math.hypot(rx, rz);
+      if (distC > PLAY_RADIUS) { rx = (rx / distC) * PLAY_RADIUS; rz = (rz / distC) * PLAY_RADIUS; }
+      character.position.x = rx; character.position.z = rz;
+
+      // Vertical physics
+      const groundY = Math.max(getGroundHeightAt(rx, rz), WATER_LEVEL - 0.65);
+      if (wantJump && isGrounded) {
+        velY = inWater ? 7.2 : 9.2; isGrounded = false;
+        squashY = 1.26; squashX = 0.85;
+        spawnParticles(rx, character.position.y, rz, 6, 1.0, inWater ? '#e6f7fa' : '#dfd0b8');
+        playTone(180, 390, 0.14, 0.04);
+      }
+      velY -= 24.0 * dt;
+      character.position.y += velY * dt;
+      if (character.position.y <= groundY) {
+        if (!isGrounded && velY < -3.2) {
+          squashY = 0.72; squashX = 1.22;
+          spawnParticles(rx, groundY, rz, 8, 1.2, inWater ? '#e6f7fa' : '#dfd0b8');
+          playTone(130, 48, 0.12, 0.05, 'sine');
+        }
+        character.position.y = groundY; velY = 0; isGrounded = true;
+      } else { isGrounded = false; }
+
+      if (inputMag > 0.08) {
+        facingYaw += shortestAngleDiff(facingYaw, Math.atan2(moveDir.x, moveDir.z)) * Math.min(1, dt * 11.5);
+      }
+      character.rotation.y = facingYaw;
+
+      squashX = THREE.MathUtils.lerp(squashX, 1, Math.min(1, dt * 11));
+      squashY = THREE.MathUtils.lerp(squashY, 1, Math.min(1, dt * 11));
+      squashGroup.scale.set(squashX, squashY, squashX);
+
+      // Character animation
+      blendMove = THREE.MathUtils.lerp(blendMove, isGrounded ? inputMag : 0, Math.min(1, dt * 10));
+      blendRun = THREE.MathUtils.lerp(blendRun, isGrounded && isRunning ? 1 : 0, Math.min(1, dt * 10));
+      if (isGrounded && inputMag > 0.08) {
+        walkPhase += dt * THREE.MathUtils.lerp(7.5, 13.0, blendRun);
+        stepCooldown -= dt;
+        if (stepCooldown <= 0) {
+          playTone(inWater ? 260 : (isRunning ? 135 : 105), inWater ? 110 : 58, 0.06, 0.025, 'sine');
+          if (isRunning || inWater) spawnParticles(rx, character.position.y, rz, 2, 0.5, inWater ? '#dff7fb' : '#dfd0b8');
+          stepCooldown = isRunning ? 0.24 : 0.39;
+        }
+      }
+      const swing = Math.sin(walkPhase), bob = Math.abs(Math.cos(walkPhase));
+      const bTarget = isGrounded ? swing * 0.08 * blendMove : THREE.MathUtils.clamp(-velY * 0.025, -0.22, 0.22);
+      beardVel += (bTarget - beardJiggle) * 140 * dt; beardVel *= Math.exp(-10 * dt); beardJiggle += beardVel * dt;
+      beardGroup.rotation.x = beardJiggle; beardGroup.rotation.z = Math.cos(walkPhase) * 0.04 * blendMove;
+
+      // Animate flickering campfire + rising smoke
+      if (fireLit) {
+        const flick = 1 + Math.sin(t * 16) * 0.16 + Math.cos(t * 23) * 0.1;
+        flameOuter.scale.set(1, flick, 1);
+        flameInner.scale.set(1, 0.92 + Math.cos(t * 19) * 0.18, 1);
+        fireLight.intensity = 2.6 * flick;
+        smokeTimer -= dt;
+        if (smokeTimer <= 0) {
+          spawnParticles(FIRE_POS.x, fireY + 0.95, FIRE_POS.z, 1, 0.55, '#dcd8d2');
+          smokeTimer = 0.28;
+        }
+      } else {
+        fireLight.intensity = 0;
+      }
+
+      // Expressive Emote & Tool Animations
+      bodyRoot.rotation.x = 0;
+      campChair.visible = (autoActionEmote === 'rest' || autoActionEmote === 'eat' || autoActionEmote === 'coffee');
+      plateProp.visible = (autoActionEmote === 'eat');
+      coffeeProp.visible = (autoActionEmote === 'coffee');
+      sleepBlanket.visible = (autoActionEmote === 'sleep');
+      if (coffeeProp.visible) {
+        steamPuffs.forEach((sp, idx) => {
+          const ph = (t * 1.4 + idx * 0.33) % 1;
+          sp.position.y = 0.11 + ph * 0.22;
+          sp.position.x = Math.sin(t * 3 + idx) * 0.025;
+          sp.scale.setScalar(0.7 + ph * 0.6);
+        });
+      }
+      if (autoActionEmote === 'chop' || autoActionEmote === 'hammer') {
+        const strike = Math.sin(t * (autoActionEmote === 'hammer' ? 12.0 : 9.5));
+        bodyRoot.position.y = 0.71 - Math.max(0, strike) * 0.05;
+        torsoGroup.rotation.set(0.18 + Math.max(0, strike) * 0.12, 0, 0);
+        rightArm.armGroup.rotation.set(-1.95 + Math.max(-0.2, strike) * 1.45, 0, 0.18);
+        rightArm.elbowGroup.rotation.set(-0.25, 0, 0);
+        leftArm.armGroup.rotation.set(-0.65, 0, -0.35);
+        leftArm.elbowGroup.rotation.set(-0.4, 0, 0.2);
+      } else if (autoActionEmote === 'fire') {
+        const rub = Math.sin(t * 14.0);
+        bodyRoot.position.y = 0.63;
+        torsoGroup.rotation.set(0.32, 0, 0);
+        rightArm.armGroup.rotation.set(-1.1 + rub * 0.18, 0, 0.25);
+        rightArm.elbowGroup.rotation.set(-0.7, 0, 0);
+        leftArm.armGroup.rotation.set(-1.1 - rub * 0.18, 0, -0.25);
+        leftArm.elbowGroup.rotation.set(-0.7, 0, 0);
+        leftLeg.legGroup.rotation.set(-0.45, 0, -0.05); leftLeg.kneeGroup.rotation.set(0.85, 0, 0);
+        rightLeg.legGroup.rotation.set(-0.45, 0, 0.05); rightLeg.kneeGroup.rotation.set(0.85, 0, 0);
+      } else if (autoActionEmote === 'warm') {
+        const sh = Math.sin(t * 6.5);
+        bodyRoot.position.y = 0.71 + Math.sin(t * 2.2) * 0.01;
+        torsoGroup.rotation.set(0.14, 0, 0);
+        rightArm.armGroup.rotation.set(-1.15, 0, 0.22 + sh * 0.06);
+        leftArm.armGroup.rotation.set(-1.15, 0, -0.22 - sh * 0.06);
+        rightArm.elbowGroup.rotation.set(-0.4, 0, 0);
+        leftArm.elbowGroup.rotation.set(-0.4, 0, 0);
+      } else if (autoActionEmote === 'rest') {
+        bodyRoot.position.y = 0.42 + Math.sin(t * 1.8) * 0.008;
+        torsoGroup.rotation.set(-0.08, 0, 0);
+        leftLeg.legGroup.rotation.set(-1.35, 0, -0.14); leftLeg.kneeGroup.rotation.set(1.25, 0, 0);
+        rightLeg.legGroup.rotation.set(-1.35, 0, 0.14); rightLeg.kneeGroup.rotation.set(1.25, 0, 0);
+        leftArm.armGroup.rotation.set(-0.35, 0, -0.25); leftArm.elbowGroup.rotation.set(-0.4, 0, 0);
+        rightArm.armGroup.rotation.set(-0.35, 0, 0.25); rightArm.elbowGroup.rotation.set(-0.4, 0, 0);
+      } else if (autoActionEmote === 'eat') {
+        const bite = Math.max(0, Math.sin(t * 5.2));
+        bodyRoot.position.y = 0.44;
+        torsoGroup.rotation.set(0.08, 0, 0);
+        leftLeg.legGroup.rotation.set(-1.35, 0, -0.12); leftLeg.kneeGroup.rotation.set(1.25, 0, 0);
+        rightLeg.legGroup.rotation.set(-1.35, 0, 0.12); rightLeg.kneeGroup.rotation.set(1.25, 0, 0);
+        rightArm.armGroup.rotation.set(-0.9 - bite * 0.55, 0, 0.22); rightArm.elbowGroup.rotation.set(-0.8 - bite * 0.4, 0, 0);
+        leftArm.armGroup.rotation.set(-0.45, 0, -0.2); leftArm.elbowGroup.rotation.set(-0.5, 0, 0);
+      } else if (autoActionEmote === 'coffee') {
+        const sip = Math.max(0, Math.sin(t * 2.1));
+        bodyRoot.position.y = 0.42;
+        torsoGroup.rotation.set(0.05, 0, 0);
+        leftLeg.legGroup.rotation.set(-1.38, 0, -0.14); leftLeg.kneeGroup.rotation.set(1.3, 0, 0);
+        rightLeg.legGroup.rotation.set(-1.38, 0, 0.14); rightLeg.kneeGroup.rotation.set(1.3, 0, 0);
+        rightArm.armGroup.rotation.set(-0.85 - sip * 0.5, 0, 0.25); rightArm.elbowGroup.rotation.set(-0.95 - sip * 0.35, 0, 0);
+        leftArm.armGroup.rotation.set(-0.4, 0, -0.22); leftArm.elbowGroup.rotation.set(-0.45, 0, 0);
+      } else if (autoActionEmote === 'sleep') {
+        bodyRoot.position.y = 0.22;
+        bodyRoot.rotation.x = -Math.PI * 0.48;
+        torsoGroup.rotation.set(0, 0, 0);
+        leftLeg.legGroup.rotation.set(0.05, 0, -0.05); leftLeg.kneeGroup.rotation.set(0.1, 0, 0);
+        rightLeg.legGroup.rotation.set(0.05, 0, 0.05); rightLeg.kneeGroup.rotation.set(0.1, 0, 0);
+        leftArm.armGroup.rotation.set(0.1, 0, -0.2); leftArm.elbowGroup.rotation.set(-0.2, 0, 0);
+        rightArm.armGroup.rotation.set(0.1, 0, 0.2); rightArm.elbowGroup.rotation.set(-0.2, 0, 0);
+      } else if (storyEmote === 'dance') {
+        const dWave = Math.sin(t * 10.5);
+        bodyRoot.position.y = 0.71 + Math.abs(dWave) * 0.14;
+        torsoGroup.rotation.z = dWave * 0.16;
+        torsoGroup.rotation.x = 0.05;
+        leftArm.armGroup.rotation.set(-2.3 + dWave * 0.4, 0, -0.35);
+        leftArm.elbowGroup.rotation.set(-0.35, 0, 0);
+        rightArm.armGroup.rotation.set(-2.3 - dWave * 0.4, 0, 0.35);
+        rightArm.elbowGroup.rotation.set(-0.35, 0, 0);
+        leftLeg.legGroup.rotation.set(dWave * 0.25, 0, -0.06);
+        rightLeg.legGroup.rotation.set(-dWave * 0.25, 0, 0.06);
+        leftLeg.kneeGroup.rotation.set(0.18, 0, 0);
+        rightLeg.kneeGroup.rotation.set(0.18, 0, 0);
+      } else if (storyEmote === 'wave') {
+        const w = Math.sin(t * 12.0);
+        bodyRoot.position.y = 0.71 + Math.sin(t * 2.4) * 0.015;
+        torsoGroup.rotation.set(0, 0, -0.05);
+        rightArm.armGroup.rotation.set(-2.4, 0, 0.45 + w * 0.32);
+        rightArm.elbowGroup.rotation.set(0, 0, -0.25 + w * 0.25);
+        leftArm.armGroup.rotation.set(0.05, 0, -0.88);
+        leftArm.elbowGroup.rotation.set(0, 0, 1.85);
+        leftLeg.legGroup.rotation.set(0, 0, -0.05); rightLeg.legGroup.rotation.set(0, 0, 0.05);
+        leftLeg.kneeGroup.rotation.set(0, 0, 0); rightLeg.kneeGroup.rotation.set(0, 0, 0);
+      } else if (!isGrounded) {
+        bodyRoot.position.y = 0.72;
+        torsoGroup.rotation.x = THREE.MathUtils.clamp(velY * -0.02, -0.18, 0.22);
+        leftArm.armGroup.rotation.set(-0.6, 0, -0.85); rightArm.armGroup.rotation.set(-0.6, 0, 0.85);
+        leftLeg.legGroup.rotation.set(-0.45, 0, -0.06); leftLeg.kneeGroup.rotation.set(0.65, 0, 0);
+        rightLeg.legGroup.rotation.set(0.28, 0, 0.06); rightLeg.kneeGroup.rotation.set(0.42, 0, 0);
+      } else {
+        const breath = Math.sin(t * 2.2);
+        bodyRoot.position.y = 0.71 + bob * (0.06 + blendRun * 0.05) * blendMove + breath * 0.008 * (1 - blendMove);
+        torsoGroup.rotation.x = THREE.MathUtils.lerp(0, 0.08 + blendRun * 0.14, blendMove);
+        torsoGroup.rotation.z = swing * 0.045 * blendMove;
+        headGroup.rotation.x = -torsoGroup.rotation.x * 0.55;
+        const legAmp = 0.58 + blendRun * 0.42, armAmp = 0.6 + blendRun * 0.4;
+        leftLeg.legGroup.rotation.set(swing * legAmp * blendMove, 0, -0.05 * (1 - blendMove));
+        leftLeg.kneeGroup.rotation.set(Math.max(0, -swing) * 0.75 * blendMove, 0, 0);
+        rightLeg.legGroup.rotation.set(-swing * legAmp * blendMove, 0, 0.05 * (1 - blendMove));
+        rightLeg.kneeGroup.rotation.set(Math.max(0, swing) * 0.75 * blendMove, 0, 0);
+        if (autoActionEmote === 'carry') {
+          leftArm.armGroup.rotation.set(-1.1, 0, -0.22); leftArm.elbowGroup.rotation.set(-0.75, 0, 0.15);
+          rightArm.armGroup.rotation.set(-1.1, 0, 0.22); rightArm.elbowGroup.rotation.set(-0.75, 0, -0.15);
+        } else {
+          leftArm.armGroup.rotation.set(THREE.MathUtils.lerp(0.05, -swing * armAmp, blendMove), 0, THREE.MathUtils.lerp(-0.88, -0.14, blendMove));
+          leftArm.elbowGroup.rotation.set(THREE.MathUtils.lerp(0, -0.35 - Math.max(0, swing) * 0.45, blendMove), 0, THREE.MathUtils.lerp(1.85, 0, blendMove));
+          rightArm.armGroup.rotation.set(THREE.MathUtils.lerp(0.05, swing * armAmp, blendMove), 0, THREE.MathUtils.lerp(0.88, 0.14, blendMove));
+          rightArm.elbowGroup.rotation.set(THREE.MathUtils.lerp(0, -0.35 - Math.max(0, -swing) * 0.45, blendMove), 0, THREE.MathUtils.lerp(-1.85, 0, blendMove));
+        }
+      }
+
+      blinkTimer -= dt;
+      if (blinkTimer <= 0) {
+        blinkTime += dt;
+        const sY = 1 + Math.max(0, Math.sin((blinkTime / 0.16) * Math.PI)) * 1.45;
+        for (const lid of eyelids) lid.scale.y = sY;
+        if (blinkTime >= 0.16) { blinkTime = 0; blinkTimer = 2.6 + Math.random() * 2.8; for (const lid of eyelids) lid.scale.y = 1; }
+      }
+
+      // 2. River Ripples Animation & Drifting Clouds
+      for (const cl of clouds) {
+        cl.group.position.x += cl.speed * dt;
+        if (cl.group.position.x > 140) cl.group.position.x = -140;
+      }
+      const wAttr = waterGeo.attributes.position;
+      for (let i = 0; i < wAttr.count; i++) {
+        const wx = wAttr.getX(i), wz = wAttr.getZ(i);
+        wAttr.setY(i, Math.sin(wx * 0.22 + t * 1.9) * 0.08 + Math.cos(wz * 0.18 + t * 2.4) * 0.06);
+      }
+      wAttr.needsUpdate = true;
+
+      // 3. Animate Birds
+      for (const b of birds) {
+        b.angle += b.speed * dt;
+        b.flapPhase += dt * 11.5;
+        const nx = b.cx + Math.cos(b.angle) * b.orbitR;
+        const nz = b.cz + Math.sin(b.angle) * b.orbitR;
+        const ny = b.cy + Math.sin(b.angle * 2.5) * 0.9;
+        b.group.position.set(nx, ny, nz);
+        b.group.rotation.y = -b.angle + (b.speed > 0 ? Math.PI : 0);
+        const flap = Math.sin(b.flapPhase) * 0.58;
+        b.wL.rotation.z = flap; b.wR.rotation.z = -flap;
+      }
+
+      // Dry-land / crossing helpers so animals NEVER step into water
+      function isOnDryCrossing(x, z) {
+        if (Math.abs(x - BRIDGE_CX) < BRIDGE_HW + 1.0 && Math.abs(z - BRIDGE_Z) < 1.55) return true;
+        for (const st of steppingStones) {
+          if (Math.hypot(x - st.x, z - st.z) < st.r * 1.15) return true;
+        }
+        return false;
+      }
+      function isDryForAnimal(x, z) {
+        if (Math.hypot(x, z) >= PLAY_RADIUS - 3.5) return false;
+        if (isOnDryCrossing(x, z)) return true;
+        return distToRiver(x, z) > riverHalfWidth(z) + 2.1 && getTerrainHeight(x, z) > WATER_LEVEL + 0.12;
+      }
+      function planDryCrossing(a) {
+        const dBridge = Math.hypot(a.x - BRIDGE_CX, a.z - BRIDGE_Z);
+        const dStone = Math.hypot(a.x - stoneCx, a.z - stoneZ);
+        const isWest = a.x < riverCenterX(a.z);
+        if (dBridge <= dStone) {
+          const wX = BRIDGE_CX - (BRIDGE_HW + 1.6);
+          const eX = BRIDGE_CX + (BRIDGE_HW + 1.6);
+          a.crossPath = isWest
+            ? [{ x: wX, z: BRIDGE_Z }, { x: BRIDGE_CX, z: BRIDGE_Z }, { x: eX, z: BRIDGE_Z }]
+            : [{ x: eX, z: BRIDGE_Z }, { x: BRIDGE_CX, z: BRIDGE_Z }, { x: wX, z: BRIDGE_Z }];
+        } else {
+          const wX = stoneCx - (stoneHw + 2.0);
+          const eX = stoneCx + (stoneHw + 2.0);
+          const midStones = steppingStones.slice().sort((p, q) => isWest ? p.x - q.x : q.x - p.x).map(s => ({ x: s.x, z: s.z }));
+          a.crossPath = isWest
+            ? [{ x: wX, z: stoneZ }, ...midStones, { x: eX, z: stoneZ }]
+            : [{ x: eX, z: stoneZ }, ...midStones, { x: wX, z: stoneZ }];
+        }
+        a.crossIdx = 0;
+        a.crossCooldown = 14.0;
+      }
+      function moveAnimalStep(a, nx, nz) {
+        if (isDryForAnimal(nx, nz) || (a.crossPath && a.crossIdx >= 1)) {
+          a.x = nx; a.z = nz;
+          return true;
+        }
+        return false;
+      }
+
+      // 4. Animate Deer & Foxes (never enter water, actively cross via bridge or stepping stones)
+      function updateQuadruped(a, baseSpeed, fleeDist, maxLegSwing) {
+        a.crossCooldown = Math.max(0, (a.crossCooldown || 0) - dt);
+        const distP = Math.hypot(a.x - rx, a.z - rz);
+
+        if (a.crossPath && a.crossIdx < a.crossPath.length) {
+          const wp = a.crossPath[a.crossIdx];
+          const wdx = wp.x - a.x, wdz = wp.z - a.z;
+          const wd = Math.hypot(wdx, wdz);
+          a.dir = Math.atan2(wdx, wdz);
+          a.speed = distP < fleeDist ? baseSpeed * 2.1 : baseSpeed * 1.35;
+          if (wd < 0.85) {
+            a.crossIdx++;
+            if (a.crossIdx >= a.crossPath.length) a.crossPath = null;
+          } else {
+            a.x += (wdx / wd) * a.speed * dt;
+            a.z += (wdz / wd) * a.speed * dt;
+          }
+        } else {
+          if (distP < fleeDist) {
+            a.dir = Math.atan2(a.x - rx, a.z - rz);
+            a.speed = baseSpeed * 2.3;
+            a.timer = 1.4;
+          } else {
+            a.timer -= dt;
+            if (a.timer <= 0) {
+              a.timer = randRange(1.8, 4.4);
+              // Occasionally decide to cross to the other bank via a dry bridge/stones!
+              if (a.crossCooldown <= 0 && rand() < 0.22 && distToRiver(a.x, a.z) < 28) {
+                planDryCrossing(a);
+              } else if (rand() < 0.3) {
+                a.speed = 0;
+              } else {
+                a.speed = baseSpeed;
+                a.dir += randRange(-1.25, 1.25);
+              }
+            }
+          }
+          if (a.speed > 0.05) {
+            const nx = a.x + Math.sin(a.dir) * a.speed * dt;
+            const nz = a.z + Math.cos(a.dir) * a.speed * dt;
+            const nearFire = Math.hypot(nx - FIRE_POS.x, nz - FIRE_POS.z) < 8.5;
+            if (nearFire || !moveAnimalStep(a, nx, nz)) {
+              // Blocked by water or campfire zone! Seek dry crossing if wanting to cross, else turn safely
+              if (a.crossCooldown <= 0 && distToRiver(a.x, a.z) < 18) {
+                planDryCrossing(a);
+              } else {
+                a.dir += Math.PI * 0.72;
+              }
+            }
+          }
+        }
+
+        if (a.speed > 0.05) {
+          a.phase += dt * a.speed * 4.2;
+          const sw = Math.sin(a.phase) * maxLegSwing;
+          a.legs[0].rotation.x = sw; a.legs[1].rotation.x = -sw;
+          a.legs[2].rotation.x = -sw; a.legs[3].rotation.x = sw;
+        } else {
+          for (const l of a.legs) l.rotation.x *= 0.85;
+        }
+        // Always stand cleanly on dry terrain, bridge deck, or stepping stone
+        a.group.position.set(a.x, Math.max(getGroundHeightAt(a.x, a.z), WATER_LEVEL + 0.16), a.z);
+        a.group.rotation.y = a.dir;
+      }
+      for (const d of deerList) updateQuadruped(d, 1.45, 7.5, 0.45);
+      for (const f of foxList) updateQuadruped(f, 2.2, 8.0, 0.55);
+
+      // 5. Animate Hopping Rabbits (never enter water, cross via bridge or stepping stones)
+      for (const r of rabbitList) {
+        r.crossCooldown = Math.max(0, (r.crossCooldown || 0) - dt);
+        const distP = Math.hypot(r.x - rx, r.z - rz);
+        let hopH = 0;
+
+        if (r.crossPath && r.crossIdx < r.crossPath.length) {
+          const wp = r.crossPath[r.crossIdx];
+          const wdx = wp.x - r.x, wdz = wp.z - r.z;
+          const wd = Math.hypot(wdx, wdz);
+          r.dir = Math.atan2(wdx, wdz);
+          r.hopT += dt * 6.8;
+          hopH = Math.max(0, Math.sin(r.hopT));
+          const spd = 2.4 * (hopH > 0.05 ? 1 : 0.25);
+          if (wd < 0.75) {
+            r.crossIdx++;
+            if (r.crossIdx >= r.crossPath.length) r.crossPath = null;
+          } else {
+            r.x += (wdx / wd) * spd * dt;
+            r.z += (wdz / wd) * spd * dt;
+          }
+        } else if (timeMode === 'night') {
+          const campAng = (r.campSlot ?? 0);
+          const gx = FIRE_POS.x + Math.cos(campAng) * 3.1;
+          const gz = FIRE_POS.z + Math.sin(campAng) * 3.1;
+          const isWestR = r.x < riverCenterX(r.z);
+          const isWestFire = FIRE_POS.x < riverCenterX(FIRE_POS.z);
+          if (isWestR !== isWestFire && (r.crossCooldown || 0) <= 0) {
+            planDryCrossing(r);
+          } else {
+            const gdx = gx - r.x, gdz = gz - r.z, gd = Math.hypot(gdx, gdz);
+            if (gd > 1.0) {
+              r.dir = Math.atan2(gdx, gdz);
+              r.hopT += dt * 6.5;
+              hopH = Math.max(0, Math.sin(r.hopT));
+              const spd = 2.4 * (hopH > 0.05 ? 1 : 0.2);
+              const nx = r.x + (gdx / gd) * spd * dt;
+              const nz = r.z + (gdz / gd) * spd * dt;
+              if (!moveAnimalStep(r, nx, nz) && (r.crossCooldown || 0) <= 0) {
+                planDryCrossing(r);
+              }
+            } else {
+              hopH = 0;
+              r.dir = Math.atan2(FIRE_POS.x - r.x, FIRE_POS.z - r.z);
+            }
+          }
+        } else {
+          if (distP < 6.0) r.dir = Math.atan2(r.x - rx, r.z - rz);
+          else {
+            r.timer -= dt;
+            if (r.timer <= 0) {
+              r.timer = randRange(1.2, 3.2);
+              if (r.crossCooldown <= 0 && rand() < 0.18 && distToRiver(r.x, r.z) < 24) {
+                planDryCrossing(r);
+              } else {
+                r.dir += randRange(-1.4, 1.4);
+              }
+            }
+          }
+          r.hopT += dt * (distP < 6.0 ? 8.5 : 4.8);
+          hopH = Math.max(0, Math.sin(r.hopT));
+          const spd = (distP < 6.0 ? 3.8 : 1.5) * (hopH > 0.05 ? 1 : 0);
+          const nx = r.x + Math.sin(r.dir) * spd * dt;
+          const nz = r.z + Math.cos(r.dir) * spd * dt;
+          if (!moveAnimalStep(r, nx, nz)) {
+            if (r.crossCooldown <= 0 && distToRiver(r.x, r.z) < 16) {
+              planDryCrossing(r);
+            } else {
+              r.dir += Math.PI * 0.72;
+            }
+          }
+        }
+        r.group.position.set(r.x, Math.max(getGroundHeightAt(r.x, r.z), WATER_LEVEL + 0.16) + hopH * 0.42, r.z);
+        r.group.rotation.y = r.dir;
+      }
+
+      // 5B. Autonomous Companion Voxel Dog AI
+      {
+        const dog = companionDog;
+        dog.crossCooldown = Math.max(0, (dog.crossCooldown || 0) - dt);
+        const distPlayer = Math.hypot(dog.x - rx, dog.z - rz);
+        let hopH = 0;
+
+        // Wag tail enthusiastically (faster when playing or near explorer!)
+        const wagSpeed = (dog.state === 'play' || distPlayer < 3.6) ? 16.0 : 8.5;
+        dog.tailG.rotation.z = Math.sin(t * wagSpeed) * 0.42;
+
+        if (dog.crossPath && dog.crossIdx < dog.crossPath.length) {
+          const wp = dog.crossPath[dog.crossIdx];
+          const wdx = wp.x - dog.x, wdz = wp.z - dog.z, wd = Math.hypot(wdx, wdz);
+          dog.dir = Math.atan2(wdx, wdz);
+          dog.speed = 3.8;
+          if (wd < 0.8) {
+            dog.crossIdx++;
+            if (dog.crossIdx >= dog.crossPath.length) dog.crossPath = null;
+          } else {
+            dog.x += (wdx / wd) * dog.speed * dt;
+            dog.z += (wdz / wd) * dog.speed * dt;
+          }
+        } else if (timeMode === 'night') {
+          // Rest warmly right next to campfire at night
+          const gx = FIRE_POS.x + 2.35;
+          const gz = FIRE_POS.z + 1.55;
+          const isWestD = dog.x < riverCenterX(dog.z);
+          const isWestF = FIRE_POS.x < riverCenterX(FIRE_POS.z);
+          if (isWestD !== isWestF && dog.crossCooldown <= 0) {
+            planDryCrossing(dog);
+          } else {
+            const gdx = gx - dog.x, gdz = gz - dog.z, gd = Math.hypot(gdx, gdz);
+            if (gd > 0.9) {
+              dog.dir = Math.atan2(gdx, gdz);
+              dog.speed = 2.9;
+              const nx = dog.x + (gdx / gd) * dog.speed * dt;
+              const nz = dog.z + (gdz / gd) * dog.speed * dt;
+              if (!moveAnimalStep(dog, nx, nz) && dog.crossCooldown <= 0) planDryCrossing(dog);
+            } else {
+              dog.speed = 0;
+              dog.state = 'rest';
+              dog.dir = Math.atan2(FIRE_POS.x - dog.x, FIRE_POS.z - dog.z);
+            }
+          }
+        } else {
+          dog.timer -= dt;
+          if (distPlayer > 8.5) {
+            dog.state = 'follow';
+            dog.timer = 3.0;
+          } else if (dog.timer <= 0) {
+            const roll = rand();
+            if (roll < 0.48) {
+              dog.state = 'follow';
+              dog.timer = randRange(3.2, 5.5);
+            } else if (roll < 0.78) {
+              dog.state = 'sniff';
+              const a = rand() * Math.PI * 2, d = randRange(3.0, 6.2);
+              const [sx, sz] = ensureDrySpawn(rx + Math.cos(a) * d, rz + Math.sin(a) * d, a);
+              dog.targetX = sx; dog.targetZ = sz;
+              dog.timer = randRange(3.5, 6.0);
+            } else {
+              dog.state = 'play';
+              dog.timer = randRange(2.2, 3.4);
+              playTone(480, 680, 0.09, 0.025, 'triangle');
+            }
+          }
+
+          if (dog.state === 'follow') {
+            const followX = rx - Math.sin(facingYaw) * 2.2 + Math.cos(facingYaw) * 1.4;
+            const followZ = rz - Math.cos(facingYaw) * 2.2 - Math.sin(facingYaw) * 1.4;
+            const isWestD = dog.x < riverCenterX(dog.z);
+            const isWestP = rx < riverCenterX(rz);
+            if (isWestD !== isWestP && dog.crossCooldown <= 0 && distPlayer > 5.0) {
+              planDryCrossing(dog);
+            } else {
+              const dx = followX - dog.x, dz = followZ - dog.z, d = Math.hypot(dx, dz);
+              if (d > 1.25) {
+                dog.dir = Math.atan2(dx, dz);
+                dog.speed = Math.min(6.4, d > 4.5 ? 5.6 : 3.2);
+                const nx = dog.x + (dx / d) * dog.speed * dt;
+                const nz = dog.z + (dz / d) * dog.speed * dt;
+                if (!moveAnimalStep(dog, nx, nz) && dog.crossCooldown <= 0) planDryCrossing(dog);
+              } else {
+                dog.speed = 0;
+              }
+            }
+          } else if (dog.state === 'sniff') {
+            const dx = dog.targetX - dog.x, dz = dog.targetZ - dog.z, d = Math.hypot(dx, dz);
+            if (d > 0.7) {
+              dog.dir = Math.atan2(dx, dz);
+              dog.speed = 2.6;
+              const nx = dog.x + (dx / d) * dog.speed * dt;
+              const nz = dog.z + (dz / d) * dog.speed * dt;
+              if (!moveAnimalStep(dog, nx, nz)) dog.state = 'follow';
+            } else {
+              dog.speed = 0;
+              dog.headG.rotation.x = 0.38 + Math.sin(t * 10) * 0.1;
+            }
+          } else if (dog.state === 'play') {
+            dog.speed = 0;
+            dog.hopT += dt * 10.5;
+            hopH = Math.max(0, Math.sin(dog.hopT)) * 0.34;
+            dog.dir = Math.atan2(rx - dog.x, rz - dog.z);
+            dog.headG.rotation.z = Math.sin(t * 8) * 0.18;
+          }
+        }
+
+        // Legs & Head reset/animation
+        if (dog.speed > 0.1) {
+          dog.phase += dt * dog.speed * 4.5;
+          const sw = Math.sin(dog.phase) * 0.55;
+          dog.legs[0].rotation.x = sw; dog.legs[1].rotation.x = -sw;
+          dog.legs[2].rotation.x = -sw; dog.legs[3].rotation.x = sw;
+          dog.headG.rotation.x = THREE.MathUtils.lerp(dog.headG.rotation.x, 0, Math.min(1, dt * 8));
+          dog.headG.rotation.z = THREE.MathUtils.lerp(dog.headG.rotation.z, 0, Math.min(1, dt * 8));
+          dog.pivot.position.y = Math.abs(Math.cos(dog.phase)) * 0.05;
+        } else {
+          for (const l of dog.legs) l.rotation.x *= 0.82;
+          dog.pivot.position.y = dog.state === 'rest' ? -0.18 : 0;
+          if (dog.state !== 'sniff') dog.headG.rotation.x = THREE.MathUtils.lerp(dog.headG.rotation.x, 0, Math.min(1, dt * 6));
+          if (dog.state !== 'play') dog.headG.rotation.z = THREE.MathUtils.lerp(dog.headG.rotation.z, Math.sin(t * 1.8) * 0.06, Math.min(1, dt * 6));
+        }
+        dog.group.position.set(dog.x, Math.max(getGroundHeightAt(dog.x, dog.z), WATER_LEVEL + 0.16) + hopH, dog.z);
+        dog.group.rotation.y = dog.dir;
+      }
+
+      // 6. Particles
+      for (const p of dustPool) {
+        if (p.life > 0) {
+          p.life -= dt; p.mesh.position.addScaledVector(p.vel, dt); p.vel.y -= 2.2 * dt;
+          const k = Math.max(0, p.life / p.maxLife);
+          p.mesh.scale.setScalar((1 - k * 0.35) * 1.1);
+          p.mesh.material.opacity = k * 0.72;
+          if (p.life <= 0) p.mesh.visible = false;
+        }
+      }
+
+      // 6B. Night Fireflies gentle float + occasional "Digiwork" formation
+      if (fireflies.visible) {
+        const fa = flyGeo.attributes.position;
+        const formWord = (t % 18) > 11;
+        const lerpRate = Math.min(1, dt * (formWord ? 2.4 : 1.5));
+        for (let i = 0; i < flyCount; i++) {
+          const p = flyPhase[i];
+          const tx = formWord ? rx + 2.5 + flyWordPos[i * 3] : flyHomePos[i * 3] + Math.cos(t * 0.9 + p) * 0.6;
+          const ty = formWord ? character.position.y + 1.35 + flyWordPos[i * 3 + 1] + Math.sin(t * 2.5 + p) * 0.02 : flyHomePos[i * 3 + 1] + Math.sin(t * 1.4 + p) * 0.4;
+          const tz = formWord ? rz + flyWordPos[i * 3 + 2] : flyHomePos[i * 3 + 2] + Math.sin(t * 0.8 + p) * 0.5;
+          fa.setX(i, THREE.MathUtils.lerp(fa.getX(i), tx, lerpRate));
+          fa.setY(i, THREE.MathUtils.lerp(fa.getY(i), ty, lerpRate));
+          fa.setZ(i, THREE.MathUtils.lerp(fa.getZ(i), tz, lerpRate));
+        }
+        fa.needsUpdate = true;
+      }
+
+      // 7. Swaying Grass
+      for (let i = 0; i < grassData.length; i++) {
+        const g = grassData[i];
+        const sw = Math.sin(t * 1.9 + g.phase) * 0.13;
+        dummy.position.set(g.x, g.y - 0.04, g.z);
+        dummy.rotation.set(sw * 0.7, g.rotY, sw);
+        dummy.scale.set(g.sc * 0.9, g.sc * 1.25, g.sc * 0.9);
+        dummy.updateMatrix();
+        grassInst.setMatrixAt(i, dummy.matrix);
+      }
+      grassInst.instanceMatrix.needsUpdate = true;
+
+      // 7B. Animate Waterfall Foam & Mist
+      for (const fm of foamStreaks) {
+        fm.mesh.position.y -= fm.speed * dt;
+        if (fm.mesh.position.y < -0.5) fm.mesh.position.y = 14.2;
+      }
+      const ma = mistGeo.attributes.position;
+      for (let i = 0; i < mistCount; i++) {
+        let my = ma.getY(i) + dt * 1.1;
+        if (my > WATER_LEVEL + 4.8) my = WATER_LEVEL + 0.2;
+        ma.setY(i, my);
+        ma.setX(i, ma.getX(i) + Math.sin(t * 1.3 + mistPhase[i]) * 0.015);
+      }
+      ma.needsUpdate = true;
+
+      // 8. Smooth Follow Camera / Cinematic Sweep + Dynamic Sun Shadows
+      if (cinematicMode) {
+        cineAngle += dt * 0.16;
+        const focusX = (character.position.x + FIRE_POS.x) * 0.5;
+        const focusZ = (character.position.z + FIRE_POS.z) * 0.5;
+        camLookTarget.set(focusX, character.position.y + 1.75, focusZ);
+        const sweepDist = 14.5 + Math.sin(cineAngle * 0.7) * 3.0;
+        const sweepH = 4.6 + Math.sin(cineAngle * 0.5) * 1.4;
+        desiredCamPos.set(
+          camLookTarget.x + Math.sin(cineAngle) * sweepDist,
+          camLookTarget.y + sweepH,
+          camLookTarget.z + Math.cos(cineAngle) * sweepDist
+        );
+      } else {
+        camLookTarget.set(rx, character.position.y + 1.65, rz);
+        desiredCamPos.set(
+          camLookTarget.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+          camLookTarget.y + Math.sin(camPitch) * camDist,
+          camLookTarget.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+        );
+      }
+      const minCamY = getTerrainHeight(desiredCamPos.x, desiredCamPos.z) + 0.9;
+      if (desiredCamPos.y < minCamY) desiredCamPos.y = minCamY;
+      camera.position.lerp(desiredCamPos, Math.min(1, dt * (cinematicMode ? 2.4 : 7.5)));
+      camera.lookAt(camLookTarget);
+
+      keyLight.position.set(rx + (isDusk ? -16 : 14), character.position.y + 22, rz + 13);
+      keyLight.target.position.copy(character.position);
+
+      const zoneLabel = inWater ? 'Sungai' : (Math.abs(rx - BRIDGE_CX) < BRIDGE_HW && Math.abs(rz - BRIDGE_Z) < 2.25 ? 'Jembatan' : 'Hutan');
+      const taskText = autoTask ? (autoTask.kind === 'gather' ? 'Mencari kayu' : autoTask.kind === 'deliver' ? 'Bawa kayu' : autoTask.kind === 'fire' ? 'Buat api' : autoTask.kind === 'build' ? 'Bangun rumah' : autoTask.kind === 'rest' ? 'Istirahat' : autoTask.kind === 'eat' ? 'Makan' : autoTask.kind === 'coffee' ? 'Minum kopi' : autoTask.kind === 'sleep' ? 'Tidur' : 'Hangatkan diri') : null;
+      const stateLabel = taskText ? `Auto: ${taskText}` : (!isGrounded ? 'Lompat' : inputMag < 0.08 ? 'Diam' : isRunning ? 'Lari' : 'Jalan');
+      hudState.textContent = `${stateLabel} • ${zoneLabel} (${rx.toFixed(0)}, ${rz.toFixed(0)})`;
+
+      drawMinimap();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    document.getElementById('btn-cine-close').addEventListener('click', () => {
+      if (document.body.classList.contains('cinematic')) {
+        document.getElementById('btn-cine').click();
+      }
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('cinematic')) {
+        document.getElementById('btn-cine').click();
+      }
+    });
+
+    // Camp Chair, Plate of Food, and Hot Coffee Mug Props
+    const campChair = new THREE.Group();
+    const chairWoodMat = createPaperMat('#8c5a32', { roughness: 0.9 });
+    const chairSeat = makeOutlinedMesh(new THREE.BoxGeometry(0.62, 0.08, 0.56), chairWoodMat);
+    chairSeat.position.y = 0.42; campChair.add(chairSeat);
+    const chairBack = makeOutlinedMesh(new THREE.BoxGeometry(0.62, 0.55, 0.08), chairWoodMat);
+    chairBack.position.set(0, 0.72, -0.24); campChair.add(chairBack);
+    [[-0.25, -0.22], [0.25, -0.22], [-0.25, 0.22], [0.25, 0.22]].forEach(([lx, lz]) => {
+      const leg = makeOutlinedMesh(new THREE.BoxGeometry(0.08, 0.42, 0.08), chairWoodMat);
+      leg.position.set(lx, 0.21, lz); campChair.add(leg);
+    });
+    const chairX = FIRE_POS.x + 1.45, chairZ = FIRE_POS.z + 0.9;
+    campChair.position.set(chairX, getGroundHeightAt(chairX, chairZ), chairZ);
+    campChair.rotation.y = Math.atan2(FIRE_POS.x - chairX, FIRE_POS.z - chairZ);
+    campChair.visible = false;
+    worldGroup.add(campChair);
+
+    const plateProp = new THREE.Group();
+    const plateMesh = makeOutlinedMesh(new THREE.CylinderGeometry(0.24, 0.18, 0.04, 12), createPaperMat('#f7f5f0', { roughness: 0.4 }));
+    plateProp.add(plateMesh);
+    const food1 = makeOutlinedMesh(new THREE.DodecahedronGeometry(0.09, 0), createPaperMat('#e08a3c'));
+    food1.position.set(-0.06, 0.05, 0.02); plateProp.add(food1);
+    const food2 = makeOutlinedMesh(new THREE.DodecahedronGeometry(0.07, 0), createPaperMat('#5ea844'));
+    food2.position.set(0.07, 0.04, -0.03); plateProp.add(food2);
+    plateProp.position.set(-0.18, -0.02, 0.38);
+    plateProp.visible = false;
+    bodyRoot.add(plateProp);
+
+    const coffeeProp = new THREE.Group();
+    const mugMesh = makeOutlinedMesh(new THREE.CylinderGeometry(0.085, 0.075, 0.16, 10), createPaperMat('#d95d24', { roughness: 0.45 }));
+    coffeeProp.add(mugMesh);
+    const coffeeLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.02, 10), createPaperMat('#3b2010', { roughness: 0.25 }));
+    coffeeLiquid.position.y = 0.075; coffeeProp.add(coffeeLiquid);
+    const steamPuffs = [];
+    const steamMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.55 });
+    for (let i = 0; i < 3; i++) {
+      const sp = new THREE.Mesh(new THREE.DodecahedronGeometry(0.035, 0), steamMat);
+      sp.position.set(0, 0.12 + i * 0.07, 0);
+      coffeeProp.add(sp);
+      steamPuffs.push(sp);
+    }
+    coffeeProp.position.set(0.24, 0.04, 0.36);
+    coffeeProp.visible = false;
+    bodyRoot.add(coffeeProp);
+
+    const sleepBlanket = new THREE.Group();
+    const blanketMain = makeOutlinedMesh(new THREE.BoxGeometry(0.68, 0.14, 1.05), createPaperMat('#c94a38', { roughness: 0.92 }));
+    blanketMain.position.set(0, 0.14, -0.18);
+    sleepBlanket.add(blanketMain);
+    const blanketTrim = makeOutlinedMesh(new THREE.BoxGeometry(0.70, 0.15, 0.16), createPaperMat('#f5ebd6', { roughness: 0.9 }));
+    blanketTrim.position.set(0, 0.145, 0.28);
+    sleepBlanket.add(blanketTrim);
+    sleepBlanket.visible = false;
+    bodyRoot.add(sleepBlanket);
+
+    animate();
+  </script>
+</body>
+
+</html>
