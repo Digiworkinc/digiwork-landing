@@ -1,0 +1,6 @@
+[
+  {"id":"paha-atas","nama":"Nasi Paha Atas","kategori":"paha-atas","harga":15000,"deskripsi":"Ayam goreng rempah paha atas dengan nasi, sambal, dan timun.","pedas":0,"badge":"ANDALAN","gambar":"img/atas.webp","unggulan":true,"box":true,"tersedia":true},
+  {"id":"paha-bawah","nama":"Nasi Paha Bawah","kategori":"paha-bawah","harga":13500,"deskripsi":"Ayam goreng rempah paha bawah dengan nasi, sambal, dan timun.","pedas":0,"badge":"","gambar":"img/bawah.webp","unggulan":true,"box":true,"tersedia":true},
+  {"id":"sayap","nama":"Nasi Sayap","kategori":"sayap","harga":12500,"deskripsi":"Ayam goreng rempah bagian sayap dengan nasi, sambal, dan timun.","pedas":0,"badge":"PALING HEMAT","gambar":"img/sayap.webp","unggulan":true,"box":true,"tersedia":true},
+  {"id":"es-teh","nama":"Es Teh","kategori":"minuman","harga":null,"deskripsi":"Teh manis dingin, teman makan ayam goreng.","pedas":0,"badge":"","gambar":"img/teh.webp","bulat":true,"tersedia":true}
+]
