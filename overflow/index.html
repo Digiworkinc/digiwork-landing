@@ -2173,8 +2173,8 @@
           ${filters.map(f => {
           const active = state.orderFilter === f.id;
           return `<button data-order-filter="${f.id}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition border ${active
-              ? 'bg-[#0F1D16] dark:bg-brand-600 text-white border-transparent'
-              : 'bg-white dark:bg-darkcard text-[#4A5951] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500/40'
+            ? 'bg-[#0F1D16] dark:bg-brand-600 text-white border-transparent'
+            : 'bg-white dark:bg-darkcard text-[#4A5951] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500/40'
             }">${escapeHtml(f.label)}</button>`;
         }).join('')}
         </div>
@@ -2269,8 +2269,8 @@
               ${['new', 'in_progress', 'completed', 'cancelled'].map(st => {
           const active = o.status === st;
           return `<button data-set-status="${st}" data-order-id="${escapeHtml(o.id)}" class="py-2 px-2 rounded-xl text-xs font-semibold border transition ${active
-              ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
-              : 'bg-[#F8FAF9] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500'
+            ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+            : 'bg-[#F8FAF9] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500'
             }">${escapeHtml(t('status_' + st))}</button>`;
         }).join('')}
             </div>
@@ -3346,6 +3346,74 @@
           navigator.serviceWorker.register('./service-worker.js').catch(() => { });
         });
       }
+
+      // Mobile-only Install Prompt (Android & iPhone, hidden on PC)
+      (function initMobileInstallPrompt() {
+        const ua = navigator.userAgent || '';
+        const isAndroid = /android/i.test(ua);
+        const isIOS = /iphone|ipad|ipod/i.test(ua);
+        if (!isAndroid && !isIOS) return; // PC: tidak ditampilkan
+
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone || Storage.get('of_install_dismissed', false)) return;
+
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+        });
+
+        function showInstallBanner() {
+          if (document.getElementById('mobile-install-banner')) return;
+          const banner = document.createElement('div');
+          banner.id = 'mobile-install-banner';
+          banner.className = 'fixed bottom-20 left-3 right-3 z-[65] bg-white dark:bg-darkcard border border-brand-500/40 rounded-2xl p-4 shadow-2xl animate-enter';
+          banner.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-sm text-[#0F1D16] dark:text-white">
+                  ${isAndroid ? 'Pasang OrderFlow di Android' : 'Pasang OrderFlow di iPhone'}
+                </div>
+                <p class="text-xs text-[#5C6B63] dark:text-[#96A89E] mt-1">
+                  ${isAndroid
+              ? 'Akses lebih cepat langsung dari layar utama HP Anda tanpa membuka browser.'
+              : 'Ketuk ikon <strong>Share (□↑)</strong> di bawah browser, lalu pilih <strong>Add to Home Screen</strong>.'}
+                </p>
+              </div>
+              <button id="dismiss-install-banner" class="text-xs text-[#7A8A82] hover:text-[#0F1D16] dark:hover:text-white px-2 py-1">Nanti</button>
+            </div>
+            ${isAndroid ? `
+              <div class="mt-3 flex justify-end">
+                <button id="trigger-android-install" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+                  Install Sekarang
+                </button>
+              </div>
+            ` : ''}
+          `;
+          document.body.appendChild(banner);
+
+          document.getElementById('dismiss-install-banner').onclick = () => {
+            Storage.set('of_install_dismissed', true);
+            banner.remove();
+          };
+
+          const installBtn = document.getElementById('trigger-android-install');
+          if (installBtn) {
+            installBtn.onclick = async () => {
+              if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const res = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                if (res && res.outcome === 'accepted') banner.remove();
+              } else {
+                showToast('Ketuk menu ⋮ di kanan atas Chrome, lalu pilih "Install app".');
+              }
+            };
+          }
+        }
+
+        setTimeout(showInstallBanner, 800);
+      })();
 
       initBackend();
     })();
