@@ -1,0 +1,3221 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0E6F3F" />
+  <meta name="description" content="DigiWork OrderFlow — Manage Every Job. Track Every Payment." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OrderFlow" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <title>DigiWork OrderFlow — Manage Every Job. Track Every Payment.</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eefaf3',
+              100: '#d5f2e1',
+              200: '#aee5c7',
+              500: '#169657',
+              600: '#0E6F3F',
+              700: '#0B5A33',
+              800: '#094729',
+              900: '#073820',
+            },
+            accent: {
+              500: '#F97316',
+              600: '#EA580C',
+              700: '#C2410C',
+            },
+            darkbg: '#0B120E',
+            darkcard: '#131E18',
+            darkelevated: '#1B2A22',
+            darkborder: '#24362C',
+          },
+          boxShadow: {
+            soft: '0 2px 10px rgba(15, 29, 22, 0.04)',
+            card: '0 4px 20px rgba(15, 29, 22, 0.06)',
+            fab: '0 8px 22px rgba(234, 88, 12, 0.36)',
+            nav: '0 -4px 20px rgba(15, 29, 22, 0.07)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .safe-pb { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.25rem); }
+    .safe-bottom-bar { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-enter { animation: fadeSlideUp 0.2s ease-out both; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #receipt-print-area, #receipt-print-area * { visibility: visible !important; }
+      #receipt-print-area { position: fixed; inset: 0; width: 100%; background: #ffffff !important; padding: 24px !important; }
+    }
+  </style>
+</head>
+<body class="h-full bg-[#F4F6F5] dark:bg-darkbg text-[#0F1D16] dark:text-[#ECF3EF] antialiased selection:bg-brand-100 selection:text-brand-800">
+
+  <!-- Root App Container -->
+  <div id="app-root" class="min-h-full"></div>
+
+  <!-- Modal Portal -->
+  <div id="modal-root" class="relative z-50"></div>
+
+  <!-- Toast Portal -->
+  <div id="toast-root" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[92vw] max-w-sm pointer-events-none"></div>
+
+  <!-- Offline Status Banner -->
+  <div id="offline-banner" class="hidden fixed top-0 inset-x-0 z-[70] bg-amber-600 text-white text-xs font-medium py-1.5 px-4 text-center shadow">
+    <span id="offline-banner-text"></span>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+     1. STORAGE HELPERS (Sandbox-Safe)
+     ========================================================================= */
+  const Storage = {
+    get(key, fallback = null) {
+      try {
+        const raw = window.localStorage.getItem(key);
+        return raw !== null ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    },
+    remove(key) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch (e) {}
+    }
+  };
+
+  /* =========================================================================
+     2. I18N DICTIONARY (Bahasa Indonesia Default + English)
+     ========================================================================= */
+  const I18N = {
+    id: {
+      appName: 'OrderFlow',
+      tagline: 'Kelola Setiap Pekerjaan. Pantau Setiap Pembayaran.',
+      byDigiwork: 'oleh DigiWork',
+      // Auth
+      welcomeBack: 'Selamat Datang Kembali',
+      createAccountTitle: 'Buat Akun Baru',
+      resetPasswordTitle: 'Reset Password',
+      loginSubtitle: 'Masuk untuk mengelola pekerjaan dan pembayaran usaha Anda.',
+      registerSubtitle: 'Mulai catat pesanan dan lacak tagihan pelanggan dengan rapi.',
+      resetSubtitle: 'Masukkan email akun Anda untuk menerima tautan pemulihan password.',
+      email: 'Email',
+      password: 'Password',
+      confirmPassword: 'Konfirmasi Password',
+      fullName: 'Nama Lengkap',
+      businessName: 'Nama Usaha',
+      whatsappNumber: 'Nomor WhatsApp',
+      whatsappPlaceholder: 'Contoh: 081234567890',
+      signIn: 'Masuk',
+      signUp: 'Daftar Akun',
+      sendResetLink: 'Kirim Tautan Reset',
+      backToLogin: 'Kembali ke Login',
+      forgotPassword: 'Lupa password?',
+      noAccount: 'Belum punya akun?',
+      hasAccount: 'Sudah punya akun?',
+      orContinueWith: 'atau lanjutkan dengan',
+      googleSignIn: 'Masuk dengan Google',
+      tryDemo: 'Coba Akun Contoh (Preview)',
+      demoHint: 'Mode Preview Lokal aktif. Hubungkan Firebase di Pengaturan untuk sinkronisasi cloud multi-perangkat.',
+      firebaseActive: 'Firebase Cloud Terhubung',
+      localPreviewMode: 'Mode Preview Lokal',
+      authErrorInvalid: 'Email atau password salah.',
+      authErrorEmailExists: 'Email sudah terdaftar. Silakan masuk.',
+      authErrorShortPass: 'Password minimal 6 karakter.',
+      authErrorPassMismatch: 'Konfirmasi password tidak cocok.',
+      authErrorRequired: 'Mohon lengkapi semua kolom wajib.',
+      resetSentMsg: 'Instruksi reset password telah diproses untuk {email}.',
+      resetLocalNote: 'Di mode preview lokal, Anda dapat langsung menetapkan password baru.',
+      newPassword: 'Password Baru',
+      updatePassword: 'Simpan Password Baru',
+      passwordUpdated: 'Password berhasil diperbarui.',
+      logoutSuccess: 'Anda telah keluar dari akun.',
+      accountCreated: 'Akun berhasil dibuat. Selamat datang!',
+      // Navigation
+      navDashboard: 'Beranda',
+      navOrders: 'Order',
+      navNewOrder: 'Order Baru',
+      navCustomers: 'Pelanggan',
+      navSettings: 'Pengaturan',
+      // Greetings
+      greetMorning: 'Selamat Pagi',
+      greetAfternoon: 'Selamat Siang',
+      greetEvening: 'Selamat Sore',
+      greetNight: 'Selamat Malam',
+      // Dashboard
+      newJobs: 'Baru',
+      inProgressJobs: 'Dikerjakan',
+      completedJobs: 'Selesai',
+      unpaidJobs: 'Belum Lunas',
+      cancelledJobs: 'Batal',
+      totalJobValue: 'Total Nilai Order',
+      totalPaid: 'Pembayaran Diterima',
+      remainingBalance: 'Sisa Tagihan',
+      recentOrders: 'Pekerjaan Terbaru',
+      viewAll: 'Lihat Semua',
+      noOrdersYet: 'Belum ada order tercatat',
+      noOrdersDesc: 'Catat pekerjaan pertama Anda untuk mulai memantau progres dan pembayaran.',
+      createFirstOrder: 'Tambah Order Pertama',
+      // Order Status
+      status_new: 'Baru',
+      status_in_progress: 'Dikerjakan',
+      status_completed: 'Selesai',
+      status_cancelled: 'Dibatalkan',
+      // Payment Status
+      pay_unpaid: 'Belum Lunas',
+      pay_partial: 'DP / Sebagian',
+      pay_paid: 'Lunas',
+      // Orders Module
+      ordersTitle: 'Daftar Order',
+      searchOrdersPlaceholder: 'Cari no. order, pekerjaan, pelanggan...',
+      filterAll: 'Semua',
+      orderNumber: 'No. Order',
+      customer: 'Pelanggan',
+      selectCustomer: 'Pilih Pelanggan',
+      addNewCustomerInline: '+ Pelanggan Baru',
+      useExistingCustomer: 'Pilih yang Ada',
+      customerName: 'Nama Pelanggan',
+      jobTitle: 'Nama Pekerjaan',
+      jobTitlePlaceholder: 'Contoh: Servis AC 1 PK / Desain Banner',
+      description: 'Detail / Catatan Pekerjaan',
+      descriptionPlaceholder: 'Tambahkan brief, keluhan, atau spesifikasi pekerjaan...',
+      totalAmount: 'Total Biaya (Rp)',
+      dueDate: 'Target Selesai',
+      status: 'Status Pekerjaan',
+      saveOrder: 'Simpan Order',
+      editOrder: 'Edit Order',
+      deleteOrder: 'Hapus Order',
+      orderSaved: 'Order berhasil disimpan.',
+      orderUpdated: 'Order berhasil diperbarui.',
+      orderDeleted: 'Order berhasil dihapus.',
+      orderNumberExists: 'Nomor order sudah digunakan di usaha Anda.',
+      orderHasPaymentsError: 'Order yang sudah memiliki pembayaran tidak dapat dihapus.',
+      orderInvalidAmount: 'Total biaya tidak boleh negatif.',
+      orderCount: '{n} order',
+      noMatchingOrders: 'Tidak ada order yang cocok dengan filter atau pencarian.',
+      confirmDeleteOrderTitle: 'Hapus Order Ini?',
+      confirmDeleteOrderBody: 'Tindakan ini akan menghapus order {number} secara permanen.',
+      // Order Detail
+      orderDetail: 'Detail Order',
+      back: 'Kembali',
+      createdAt: 'Dibuat',
+      updatedAt: 'Diperbarui',
+      changeStatus: 'Ubah Status',
+      paymentSummary: 'Ringkasan Pembayaran',
+      paidAmount: 'Sudah Dibayar',
+      paymentHistory: 'Riwayat Pembayaran',
+      addPayment: 'Catat Pembayaran',
+      editPayment: 'Edit Pembayaran',
+      deletePayment: 'Hapus',
+      noPaymentsYet: 'Belum ada pembayaran tercatat untuk order ini.',
+      contactCustomerWA: 'Hubungi via WhatsApp',
+      waCompletedBtn: 'Kirim Pesan Selesai',
+      waReminderBtn: 'Pengingat Tagihan',
+      waNoPhone: 'Nomor WhatsApp pelanggan belum tersedia.',
+      waMsgCompleted: 'Halo Pak/Bu {name}, pekerjaan {title} ({orderNumber}) sudah selesai. Terima kasih telah menggunakan layanan kami.',
+      waMsgReminder: 'Halo Pak/Bu {name}, kami ingin mengingatkan bahwa masih ada sisa pembayaran sebesar {remaining} untuk pekerjaan {title} ({orderNumber}). Terima kasih.',
+      // Payments Modal
+      paymentAmount: 'Nominal Pembayaran (Rp)',
+      paymentMethod: 'Metode Pembayaran',
+      paymentDate: 'Tanggal Pembayaran',
+      paymentNote: 'Catatan',
+      paymentNotePlaceholder: 'Contoh: DP 50% / Pelunasan',
+      method_cash: 'Tunai (Cash)',
+      method_bank_transfer: 'Transfer Bank',
+      method_e_wallet: 'E-Wallet',
+      method_other: 'Lainnya',
+      savePayment: 'Simpan Pembayaran',
+      paymentAdded: 'Pembayaran berhasil dicatat.',
+      paymentUpdated: 'Pembayaran berhasil diperbarui.',
+      paymentDeleted: 'Pembayaran berhasil dihapus.',
+      payErrorPositive: 'Nominal pembayaran harus lebih besar dari 0.',
+      payErrorExceeds: 'Total pembayaran tidak boleh melebihi nilai order (sisa maks: {max}).',
+      payQuickFull: 'Bayar Lunas',
+      payQuickHalf: '50%',
+      confirmDeletePayTitle: 'Hapus Pembayaran?',
+      confirmDeletePayBody: 'Pembayaran sebesar {amount} akan dihapus dan sisa tagihan order akan dihitung ulang secara otomatis.',
+      // Customers Module
+      customersTitle: 'Data Pelanggan',
+      searchCustomersPlaceholder: 'Cari nama atau nomor WhatsApp...',
+      addCustomer: 'Tambah Pelanggan',
+      editCustomer: 'Edit Pelanggan',
+      customerDetail: 'Detail Pelanggan',
+      activeCustomers: 'Aktif',
+      archivedCustomers: 'Arsip',
+      archiveCustomer: 'Arsipkan',
+      restoreCustomer: 'Pulihkan',
+      customerSaved: 'Data pelanggan berhasil disimpan.',
+      customerUpdated: 'Data pelanggan berhasil diperbarui.',
+      customerArchived: 'Pelanggan diarsipkan. Riwayat order tetap aman.',
+      customerRestored: 'Pelanggan dipulihkan ke daftar aktif.',
+      noCustomersYet: 'Belum ada pelanggan',
+      noCustomersDesc: 'Simpan data pelanggan untuk mempercepat pembuatan order dan menghubungi via WhatsApp.',
+      noArchivedCustomers: 'Belum ada pelanggan yang diarsipkan.',
+      noMatchingCustomers: 'Pelanggan tidak ditemukan.',
+      totalOrdersLabel: 'Total Order',
+      totalSpentLabel: 'Total Transaksi',
+      customerOrderHistory: 'Riwayat Pekerjaan',
+      noCustomerOrders: 'Pelanggan ini belum memiliki order.',
+      chatWhatsApp: 'Chat WA',
+      // Settings Module
+      settingsTitle: 'Pengaturan',
+      businessProfile: 'Profil Usaha',
+      saveProfile: 'Simpan Profil',
+      profileSaved: 'Profil usaha berhasil diperbarui.',
+      appearance: 'Tampilan & Tema',
+      themeLight: 'Terang',
+      themeDark: 'Gelap',
+      themeSystem: 'Ikuti Sistem',
+      language: 'Bahasa',
+      langId: 'Bahasa Indonesia',
+      langEn: 'English',
+      accountSection: 'Manajemen Akun',
+      displayName: 'Nama Tampilan',
+      saveAccount: 'Simpan Akun',
+      accountUpdated: 'Informasi akun diperbarui.',
+      providerLabel: 'Metode Masuk',
+      logout: 'Keluar',
+      confirmLogoutTitle: 'Keluar dari Akun?',
+      confirmLogoutBody: 'Anda harus masuk kembali untuk mengakses data usaha ini.',
+      firebaseSection: 'Backend & Database (Firebase)',
+      firebaseDesc: 'Aplikasi ini siap menggunakan Firebase Authentication & Cloud Firestore asli dengan isolasi data per pemilik usaha.',
+      firebaseConfigJson: 'Tempel Konfigurasi Firebase (JSON)',
+      firebaseConnect: 'Hubungkan Firebase',
+      firebaseDisconnect: 'Kembali ke Preview Lokal',
+      firebaseConnectedMsg: 'Konfigurasi Firebase disimpan. Silakan masuk dengan akun Firebase Anda.',
+      firebaseDisconnectedMsg: 'Kembali ke mode preview lokal.',
+      firebaseInvalidJson: 'Format JSON tidak valid. Pastikan berisi apiKey, authDomain, dan projectId.',
+      // Misc
+      cancel: 'Batal',
+      confirm: 'Ya, Lanjutkan',
+      delete: 'Hapus',
+      save: 'Simpan',
+      edit: 'Edit',
+      close: 'Tutup',
+      optional: 'Opsional',
+      required: 'Wajib',
+      offlineWarning: 'Koneksi internet terputus. Perubahan belum tersimpan ke server sampai Anda kembali online.',
+      savedSuccess: 'Berhasil disimpan.',
+      loading: 'Memuat data...',
+      errorGeneric: 'Terjadi kesalahan. Silakan coba lagi.',
+      dueLabel: 'Target',
+      today: 'Hari ini',
+      demoBannerText: 'Anda sedang melihat akun contoh.',
+      demoRegisterNow: 'Daftar Akun Pribadi',
+      onboardingTitle: 'Lengkapi Profil Usaha',
+      onboardingSubtitle: 'Masukkan nama usaha agar tampil pada dashboard dan nota digital Anda.',
+      onboardingStart: 'Mulai Gunakan OrderFlow',
+      moreDetailsOptional: 'Detail tambahan (opsional)',
+      hideDetails: 'Sembunyikan detail tambahan',
+      receiptBtn: 'Nota Digital',
+      receiptModalTitle: 'Nota Digital',
+      receiptDownloadPng: 'Unduh PNG',
+      receiptShareBtn: 'Bagikan ke WA',
+      receiptPrintPdf: 'Cetak / PDF',
+      receiptGenerated: 'Nota PNG siap dibagikan.',
+      followUpTitle: 'Perlu Ditindaklanjuti',
+      followUpSubtitle: 'Tagihan yang belum lunas',
+      waRemindShort: 'Tagih WA',
+      lastOrderLabel: 'Order terakhir',
+      daysAgo: '{n} hari lalu',
+      followUpCustomerWA: 'Follow-Up WA',
+      waFollowUpMsg: 'Halo Pak/Bu {name}, semoga sehat selalu. Kami dari {biz} ingin menanyakan apakah ada kebutuhan layanan kembali? Terima kasih.',
+    },
+    en: {
+      appName: 'OrderFlow',
+      tagline: 'Manage Every Job. Track Every Payment.',
+      byDigiwork: 'by DigiWork',
+      // Auth
+      welcomeBack: 'Welcome Back',
+      createAccountTitle: 'Create Account',
+      resetPasswordTitle: 'Reset Password',
+      loginSubtitle: 'Sign in to manage your business jobs and payments.',
+      registerSubtitle: 'Start recording orders and tracking customer balances cleanly.',
+      resetSubtitle: 'Enter your account email to receive password recovery instructions.',
+      email: 'Email',
+      password: 'Password',
+      confirmPassword: 'Confirm Password',
+      fullName: 'Full Name',
+      businessName: 'Business Name',
+      whatsappNumber: 'WhatsApp Number',
+      whatsappPlaceholder: 'Example: 081234567890',
+      signIn: 'Sign In',
+      signUp: 'Create Account',
+      sendResetLink: 'Send Reset Link',
+      backToLogin: 'Back to Sign In',
+      forgotPassword: 'Forgot password?',
+      noAccount: "Don't have an account?",
+      hasAccount: 'Already have an account?',
+      orContinueWith: 'or continue with',
+      googleSignIn: 'Continue with Google',
+      tryDemo: 'Try Sample Account (Preview)',
+      demoHint: 'Local Preview Mode is active. Connect Firebase in Settings for live multi-device cloud sync.',
+      firebaseActive: 'Firebase Cloud Connected',
+      localPreviewMode: 'Local Preview Mode',
+      authErrorInvalid: 'Incorrect email or password.',
+      authErrorEmailExists: 'Email is already registered. Please sign in.',
+      authErrorShortPass: 'Password must be at least 6 characters.',
+      authErrorPassMismatch: 'Passwords do not match.',
+      authErrorRequired: 'Please complete all required fields.',
+      resetSentMsg: 'Password reset instructions have been processed for {email}.',
+      resetLocalNote: 'In local preview mode, you can set a new password directly below.',
+      newPassword: 'New Password',
+      updatePassword: 'Save New Password',
+      passwordUpdated: 'Password updated successfully.',
+      logoutSuccess: 'You have signed out.',
+      accountCreated: 'Account created. Welcome!',
+      // Navigation
+      navDashboard: 'Home',
+      navOrders: 'Orders',
+      navNewOrder: 'New Order',
+      navCustomers: 'Customers',
+      navSettings: 'Settings',
+      // Greetings
+      greetMorning: 'Good Morning',
+      greetAfternoon: 'Good Afternoon',
+      greetEvening: 'Good Evening',
+      greetNight: 'Good Evening',
+      // Dashboard
+      newJobs: 'New',
+      inProgressJobs: 'In Progress',
+      completedJobs: 'Completed',
+      unpaidJobs: 'Unpaid',
+      cancelledJobs: 'Cancelled',
+      totalJobValue: 'Total Job Value',
+      totalPaid: 'Payments Received',
+      remainingBalance: 'Remaining Balance',
+      recentOrders: 'Recent Orders',
+      viewAll: 'View All',
+      noOrdersYet: 'No orders yet',
+      noOrdersDesc: 'Record your first job to start tracking progress and payments.',
+      createFirstOrder: 'Add First Order',
+      // Order Status
+      status_new: 'New',
+      status_in_progress: 'In Progress',
+      status_completed: 'Completed',
+      status_cancelled: 'Cancelled',
+      // Payment Status
+      pay_unpaid: 'Unpaid',
+      pay_partial: 'Partial',
+      pay_paid: 'Paid',
+      // Orders Module
+      ordersTitle: 'Orders',
+      searchOrdersPlaceholder: 'Search order no., job title, customer...',
+      filterAll: 'All',
+      orderNumber: 'Order No.',
+      customer: 'Customer',
+      selectCustomer: 'Select Customer',
+      addNewCustomerInline: '+ New Customer',
+      useExistingCustomer: 'Choose Existing',
+      customerName: 'Customer Name',
+      jobTitle: 'Job Title',
+      jobTitlePlaceholder: 'Example: AC Repair / Banner Design',
+      description: 'Job Details / Notes',
+      descriptionPlaceholder: 'Add brief, issue details, or specifications...',
+      totalAmount: 'Total Amount (Rp)',
+      dueDate: 'Due Date',
+      status: 'Job Status',
+      saveOrder: 'Save Order',
+      editOrder: 'Edit Order',
+      deleteOrder: 'Delete Order',
+      orderSaved: 'Order saved successfully.',
+      orderUpdated: 'Order updated successfully.',
+      orderDeleted: 'Order deleted successfully.',
+      orderNumberExists: 'This order number is already used in your business.',
+      orderHasPaymentsError: 'Orders with recorded payments cannot be deleted.',
+      orderInvalidAmount: 'Total amount cannot be negative.',
+      orderCount: '{n} orders',
+      noMatchingOrders: 'No orders match your search or filter.',
+      confirmDeleteOrderTitle: 'Delete This Order?',
+      confirmDeleteOrderBody: 'This will permanently delete order {number}.',
+      // Order Detail
+      orderDetail: 'Order Detail',
+      back: 'Back',
+      createdAt: 'Created',
+      updatedAt: 'Updated',
+      changeStatus: 'Change Status',
+      paymentSummary: 'Payment Summary',
+      paidAmount: 'Paid',
+      paymentHistory: 'Payment History',
+      addPayment: 'Add Payment',
+      editPayment: 'Edit Payment',
+      deletePayment: 'Delete',
+      noPaymentsYet: 'No payments recorded for this order yet.',
+      contactCustomerWA: 'Contact via WhatsApp',
+      waCompletedBtn: 'Send Completed Msg',
+      waReminderBtn: 'Payment Reminder',
+      waNoPhone: 'Customer WhatsApp number is not set.',
+      waMsgCompleted: 'Hello {name}, your job "{title}" ({orderNumber}) is now completed. Thank you for using our service.',
+      waMsgReminder: 'Hello {name}, this is a friendly reminder that there is a remaining balance of {remaining} for job "{title}" ({orderNumber}). Thank you.',
+      // Payments Modal
+      paymentAmount: 'Payment Amount (Rp)',
+      paymentMethod: 'Payment Method',
+      paymentDate: 'Payment Date',
+      paymentNote: 'Note',
+      paymentNotePlaceholder: 'Example: 50% Deposit / Final Payment',
+      method_cash: 'Cash',
+      method_bank_transfer: 'Bank Transfer',
+      method_e_wallet: 'E-Wallet',
+      method_other: 'Other',
+      savePayment: 'Save Payment',
+      paymentAdded: 'Payment recorded successfully.',
+      paymentUpdated: 'Payment updated successfully.',
+      paymentDeleted: 'Payment deleted successfully.',
+      payErrorPositive: 'Payment amount must be greater than 0.',
+      payErrorExceeds: 'Total payment cannot exceed order value (max remaining: {max}).',
+      payQuickFull: 'Pay Full',
+      payQuickHalf: '50%',
+      confirmDeletePayTitle: 'Delete Payment?',
+      confirmDeletePayBody: 'Payment of {amount} will be removed and the order balance will recalculate atomically.',
+      // Customers Module
+      customersTitle: 'Customers',
+      searchCustomersPlaceholder: 'Search name or WhatsApp number...',
+      addCustomer: 'Add Customer',
+      editCustomer: 'Edit Customer',
+      customerDetail: 'Customer Detail',
+      activeCustomers: 'Active',
+      archivedCustomers: 'Archived',
+      archiveCustomer: 'Archive',
+      restoreCustomer: 'Restore',
+      customerSaved: 'Customer saved successfully.',
+      customerUpdated: 'Customer updated successfully.',
+      customerArchived: 'Customer archived. Order history remains intact.',
+      customerRestored: 'Customer restored to active list.',
+      noCustomersYet: 'No customers yet',
+      noCustomersDesc: 'Save customer details to speed up creating orders and contacting via WhatsApp.',
+      noArchivedCustomers: 'No archived customers.',
+      noMatchingCustomers: 'No customers found.',
+      totalOrdersLabel: 'Total Orders',
+      totalSpentLabel: 'Total Value',
+      customerOrderHistory: 'Order History',
+      noCustomerOrders: 'This customer has no orders yet.',
+      chatWhatsApp: 'WhatsApp',
+      // Settings Module
+      settingsTitle: 'Settings',
+      businessProfile: 'Business Profile',
+      saveProfile: 'Save Profile',
+      profileSaved: 'Business profile updated.',
+      appearance: 'Appearance & Theme',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+      themeSystem: 'System',
+      language: 'Language',
+      langId: 'Bahasa Indonesia',
+      langEn: 'English',
+      accountSection: 'Account Management',
+      displayName: 'Display Name',
+      saveAccount: 'Save Account',
+      accountUpdated: 'Account details updated.',
+      providerLabel: 'Sign-In Method',
+      logout: 'Sign Out',
+      confirmLogoutTitle: 'Sign Out?',
+      confirmLogoutBody: 'You will need to sign back in to access this workspace.',
+      firebaseSection: 'Backend & Database (Firebase)',
+      firebaseDesc: 'Ready to connect to live Firebase Authentication & Cloud Firestore with strict per-owner data isolation.',
+      firebaseConfigJson: 'Paste Firebase Config (JSON)',
+      firebaseConnect: 'Connect Firebase',
+      firebaseDisconnect: 'Switch to Local Preview',
+      firebaseConnectedMsg: 'Firebase config saved. Please sign in with your Firebase account.',
+      firebaseDisconnectedMsg: 'Switched back to local preview mode.',
+      firebaseInvalidJson: 'Invalid JSON. Make sure it includes apiKey, authDomain, and projectId.',
+      // Misc
+      cancel: 'Cancel',
+      confirm: 'Confirm',
+      delete: 'Delete',
+      save: 'Save',
+      edit: 'Edit',
+      close: 'Close',
+      optional: 'Optional',
+      required: 'Required',
+      offlineWarning: 'You are offline. Changes cannot be saved to the server until connection is restored.',
+      savedSuccess: 'Saved successfully.',
+      loading: 'Loading...',
+      errorGeneric: 'Something went wrong. Please try again.',
+      dueLabel: 'Due',
+      today: 'Today',
+      demoBannerText: 'You are viewing the sample account.',
+      demoRegisterNow: 'Create Personal Account',
+      onboardingTitle: 'Complete Business Profile',
+      onboardingSubtitle: 'Enter your business name so it appears on your dashboard and digital receipts.',
+      onboardingStart: 'Start Using OrderFlow',
+      moreDetailsOptional: 'More details (optional)',
+      hideDetails: 'Hide optional details',
+      receiptBtn: 'Digital Receipt',
+      receiptModalTitle: 'Digital Receipt',
+      receiptDownloadPng: 'Download PNG',
+      receiptShareBtn: 'Share to WA',
+      receiptPrintPdf: 'Print / PDF',
+      receiptGenerated: 'Receipt PNG ready to share.',
+      followUpTitle: 'Needs Follow-Up',
+      followUpSubtitle: 'Unpaid & partial balances',
+      waRemindShort: 'Remind WA',
+      lastOrderLabel: 'Last order',
+      daysAgo: '{n} days ago',
+      followUpCustomerWA: 'Follow-Up WA',
+      waFollowUpMsg: 'Hello {name}, hope you are doing well! This is {biz} checking in to see if you need our service again. Thank you.',
+    }
+  };
+
+  function t(key, vars = {}) {
+    const lang = state.language || 'id';
+    let str = (I18N[lang] && I18N[lang][key]) || I18N.id[key] || key;
+    Object.keys(vars).forEach(k => {
+      str = str.replace(new RegExp(`\\{${k}\\}`, 'g'), vars[k]);
+    });
+    return str;
+  }
+
+  /* =========================================================================
+     3. INLINE SVG ICONS (Lightweight, Zero External Icon Library Overhead)
+     ========================================================================= */
+  const Icons = {
+    logo: `<svg class="w-6 h-6" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="7" y="8" width="22" height="23" rx="4" stroke="currentColor" stroke-width="2.5"/><path d="M13 8V6.5C13 5.119 14.119 4 15.5 4H20.5C21.881 4 23 5.119 23 6.5V8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M12.5 20.5L16 24L23.5 16.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26.5" cy="12.5" r="2.2" fill="#F97316"/></svg>`,
+    home: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5.5v-6.5h-5V21H4a1 1 0 01-1-1v-9.5z"/></svg>`,
+    orders: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>`,
+    users: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m9-5a4 4 0 11-8 0 4 4 0 018 0zm6 3a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`,
+    settings: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`,
+    plus: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/></svg>`,
+    search: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>`,
+    back: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>`,
+    close: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>`,
+    sun: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>`,
+    moon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3a7 7 0 009.79 9.79z"/></svg>`,
+    monitor: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path stroke-linecap="round" d="M8 21h8m-4-4v4"/></svg>`,
+    globe: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>`,
+    whatsapp: `<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35zM12 2a10 10 0 00-8.54 15.21L2 22l4.94-1.3A10 10 0 1012 2zm0 18.2a8.18 8.18 0 01-4.17-1.14l-.3-.18-3.1.81.83-3.02-.2-.31A8.2 8.2 0 1112 20.2z"/></svg>`,
+    check: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>`,
+    edit: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>`,
+    trash: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>`,
+    archive: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>`,
+    wallet: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm0 4h18m-4 4h2"/></svg>`,
+    clock: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>`,
+    logout: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>`,
+    google: `<svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.45a5.52 5.52 0 01-2.39 3.62v3h3.87c2.26-2.08 3.57-5.15 3.57-8.83z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.9l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.3v3.1A12 12 0 0012 24z"/><path fill="#FBBC05" d="M5.29 14.3a7.2 7.2 0 010-4.6V6.6H1.3a12 12 0 000 10.8l3.99-3.1z"/><path fill="#EA4335" d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 001.3 6.6l3.99 3.1c.94-2.84 3.59-4.95 6.71-4.95z"/></svg>`,
+    cloud: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>`,
+    receipt: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14l2 2 4-4m-6 8l-3 2V4a1 1 0 011-1h10a1 1 0 011 1v18l-3-2-3 2-3-2z"/></svg>`,
+    share: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>`,
+    download: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>`,
+    printer: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4"/></svg>`,
+    alert: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>`,
+  };
+
+  /* =========================================================================
+     4. UTILITIES
+     ========================================================================= */
+  function escapeHtml(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatRupiah(num) {
+    const n = Number(num) || 0;
+    const formatted = Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `Rp${formatted}`;
+  }
+
+  function formatDate(ts, short = false) {
+    if (!ts) return '—';
+    const d = ts instanceof Date ? ts : (ts && ts.toDate ? ts.toDate() : new Date(ts));
+    if (isNaN(d.getTime())) return '—';
+    const locale = state.language === 'en' ? 'en-US' : 'id-ID';
+    return d.toLocaleDateString(locale, short
+      ? { day: 'numeric', month: 'short' }
+      : { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function toInputDate(ts) {
+    if (!ts) return '';
+    const d = ts instanceof Date ? ts : (ts && ts.toDate ? ts.toDate() : new Date(ts));
+    if (isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function normalizePhoneWA(phone) {
+    let digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    else if (digits.startsWith('8')) digits = '62' + digits;
+    return digits;
+  }
+
+  function genId(prefix = 'id') {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function getPaymentStatus(order) {
+    const total = Number(order.totalAmount) || 0;
+    const paid = Number(order.amountPaid) || 0;
+    if (paid <= 0) return 'unpaid';
+    if (total > 0 && paid < total) return 'partial';
+    if (total === 0 && paid === 0) return 'unpaid';
+    return 'paid';
+  }
+
+  function getGreeting() {
+    const h = new Date().getHours();
+    if (h < 11) return t('greetMorning');
+    if (h < 15) return t('greetAfternoon');
+    if (h < 18) return t('greetEvening');
+    return t('greetNight');
+  }
+
+  async function hashPassword(str) {
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('of_v1_' + str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h) + str.charCodeAt(i);
+    return 'fb_' + (h >>> 0).toString(16);
+  }
+
+  function generateNextOrderNumber() {
+    const year = new Date().getFullYear();
+    const prefix = `OF-${year}-`;
+    let maxNum = 0;
+    state.orders.forEach(o => {
+      if (o.orderNumber && o.orderNumber.startsWith(prefix)) {
+        const n = parseInt(o.orderNumber.slice(prefix.length), 10);
+        if (!isNaN(n) && n > maxNum) maxNum = n;
+      }
+    });
+    return `${prefix}${String(maxNum + 1).padStart(4, '0')}`;
+  }
+
+  function showToast(msg, type = 'success') {
+    const root = document.getElementById('toast-root');
+    if (!root) return;
+    const el = document.createElement('div');
+    const bg = type === 'error'
+      ? 'bg-red-600 text-white'
+      : type === 'warning'
+      ? 'bg-amber-600 text-white'
+      : 'bg-[#0F1D16] dark:bg-brand-600 text-white';
+    el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium animate-enter ${bg}`;
+    el.innerHTML = `<span class="shrink-0">${type === 'error' || type === 'warning' ? Icons.alert : Icons.check}</span><span class="leading-snug">${escapeHtml(msg)}</span>`;
+    root.appendChild(el);
+    setTimeout(() => {
+      el.style.transition = 'opacity 0.25s, transform 0.25s';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(-8px)';
+      setTimeout(() => el.remove(), 260);
+    }, 3200);
+  }
+
+  /* =========================================================================
+     5. THEME & LANGUAGE MANAGEMENT
+     ========================================================================= */
+  const mediaDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+  function applyTheme(theme) {
+    const mode = theme || 'system';
+    const isDark = mode === 'dark' || (mode === 'system' && mediaDark && mediaDark.matches);
+    document.documentElement.classList.toggle('dark', !!isDark);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0B120E' : '#0E6F3F');
+  }
+
+  if (mediaDark) {
+    const onSchemeChange = () => { if (state.theme === 'system') applyTheme('system'); };
+    if (mediaDark.addEventListener) mediaDark.addEventListener('change', onSchemeChange);
+    else if (mediaDark.addListener) mediaDark.addListener(onSchemeChange);
+  }
+
+  /* =========================================================================
+     6. GLOBAL APPLICATION STATE
+     ========================================================================= */
+  const state = {
+    mode: 'local', // 'local' | 'firebase'
+    firebaseConfig: (typeof window !== 'undefined' && window.ORDERFLOW_FIREBASE_CONFIG) ? window.ORDERFLOW_FIREBASE_CONFIG : null,
+    fb: null, // live Firebase SDK handles
+    unsubscribers: [],
+    loading: false,
+    authView: 'login', // 'login' | 'register' | 'reset'
+    resetTargetEmail: null,
+    user: null, // { uid, email, displayName, provider, businessId }
+    business: null, // { id, name, phone, ownerUid, createdAt, updatedAt }
+    customers: [],
+    orders: [],
+    orderPayments: {}, // orderId -> Payment[]
+    activeTab: 'dashboard', // 'dashboard' | 'orders' | 'customers' | 'settings'
+    selectedOrderId: null,
+    selectedCustomerId: null,
+    orderSearch: '',
+    orderFilter: 'all', // 'all' | 'new' | 'in_progress' | 'completed' | 'cancelled' | 'unpaid'
+    customerSearch: '',
+    customerFilter: 'active', // 'active' | 'archived'
+    theme: Storage.get('of_theme', 'system'),
+    language: Storage.get('of_lang', 'id'),
+    online: navigator.onLine !== false,
+  };
+
+  applyTheme(state.theme);
+
+  window.addEventListener('online', () => {
+    state.online = true;
+    document.getElementById('offline-banner').classList.add('hidden');
+  });
+  window.addEventListener('offline', () => {
+    state.online = false;
+    const b = document.getElementById('offline-banner');
+    document.getElementById('offline-banner-text').textContent = t('offlineWarning');
+    b.classList.remove('hidden');
+  });
+
+  /* =========================================================================
+     7. BACKEND ADAPTER (Firebase v10 Live + Isolated Local Multi-User Store)
+     ========================================================================= */
+  function getLocalUsers() {
+    return Storage.get('of_local_users', []);
+  }
+  function saveLocalUsers(list) {
+    Storage.set('of_local_users', list);
+  }
+  function getLocalWorkspace(uid) {
+    return Storage.get(`of_local_ws_${uid}`, null);
+  }
+  function saveLocalWorkspace(uid, data) {
+    Storage.set(`of_local_ws_${uid}`, data);
+  }
+
+  async function initBackend() {
+    if (state.firebaseConfig && state.firebaseConfig.apiKey && state.firebaseConfig.projectId) {
+      try {
+        state.mode = 'firebase';
+        await loadFirebaseSDK(state.firebaseConfig);
+        return;
+      } catch (err) {
+        console.error('Firebase init failed, falling back to local mode:', err);
+        showToast('Firebase init failed — using local preview mode.', 'warning');
+        state.mode = 'local';
+      }
+    }
+    state.mode = 'local';
+    // Restore local session if any
+    const savedUid = Storage.get('of_local_session_uid', null);
+    if (savedUid) {
+      const users = getLocalUsers();
+      const found = users.find(u => u.uid === savedUid);
+      if (found) {
+        loadLocalUserSession(found);
+      }
+    }
+    render();
+  }
+
+  async function loadFirebaseSDK(cfg) {
+    const appMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
+    const authMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
+    const fsMod = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js');
+    const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(cfg);
+    const auth = authMod.getAuth(app);
+    const db = fsMod.getFirestore(app);
+    state.fb = { app, auth, db, authMod, fsMod };
+
+    authMod.onAuthStateChanged(auth, async (fbUser) => {
+      cleanupListeners();
+      if (!fbUser) {
+        state.user = null;
+        state.business = null;
+        state.customers = [];
+        state.orders = [];
+        state.orderPayments = {};
+        state.selectedOrderId = null;
+        state.selectedCustomerId = null;
+        render();
+        return;
+      }
+      state.loading = true;
+      render();
+      try {
+        await ensureFirebaseUserAndBusiness(fbUser);
+        attachFirebaseListeners(state.user.businessId);
+      } catch (e) {
+        console.error(e);
+        showToast(e.message || t('errorGeneric'), 'error');
+      } finally {
+        state.loading = false;
+        render();
+      }
+    });
+  }
+
+  function cleanupListeners() {
+    state.unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+    state.unsubscribers = [];
+  }
+
+  async function ensureFirebaseUserAndBusiness(fbUser, extra = {}) {
+    const { db, fsMod } = state.fb;
+    const userRef = fsMod.doc(db, 'users', fbUser.uid);
+    const userSnap = await fsMod.getDoc(userRef);
+    let userData;
+    if (userSnap.exists()) {
+      userData = userSnap.data();
+      if (userData.theme) { state.theme = userData.theme; Storage.set('of_theme', state.theme); applyTheme(state.theme); }
+      if (userData.language) { state.language = userData.language; Storage.set('of_lang', state.language); }
+    } else {
+      const businessId = `biz_${fbUser.uid}`;
+      const now = fsMod.serverTimestamp();
+      userData = {
+        businessId,
+        displayName: extra.displayName || fbUser.displayName || (fbUser.email || '').split('@')[0] || 'Owner',
+        email: fbUser.email || '',
+        theme: state.theme || 'system',
+        language: state.language || 'id',
+        createdAt: now,
+        updatedAt: now,
+      };
+      await fsMod.setDoc(userRef, userData);
+      const bizRef = fsMod.doc(db, 'businesses', businessId);
+      await fsMod.setDoc(bizRef, {
+        name: extra.businessName || `${userData.displayName} Services`,
+        phone: extra.phone || '',
+        ownerUid: fbUser.uid,
+        createdAt: now,
+        updatedAt: now,
+      });
+      if (!extra.businessName) {
+        state.needsOnboarding = true;
+      }
+    }
+    const bizSnap = await fsMod.getDoc(fsMod.doc(db, 'businesses', userData.businessId));
+    state.business = bizSnap.exists() ? { id: bizSnap.id, ...bizSnap.data() } : { id: userData.businessId, name: 'My Business', phone: '', ownerUid: fbUser.uid };
+    state.user = {
+      uid: fbUser.uid,
+      email: fbUser.email || userData.email,
+      displayName: userData.displayName || fbUser.displayName || 'Owner',
+      provider: (fbUser.providerData && fbUser.providerData[0] && fbUser.providerData[0].providerId) || 'password',
+      businessId: userData.businessId,
+    };
+  }
+
+  function attachFirebaseListeners(businessId) {
+    const { db, fsMod } = state.fb;
+    const custQ = fsMod.query(fsMod.collection(db, 'businesses', businessId, 'customers'), fsMod.orderBy('name'));
+    const ordQ = fsMod.query(fsMod.collection(db, 'businesses', businessId, 'orders'), fsMod.orderBy('createdAt', 'desc'));
+
+    state.unsubscribers.push(fsMod.onSnapshot(custQ, snap => {
+      state.customers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => showToast(err.message, 'error')));
+
+    state.unsubscribers.push(fsMod.onSnapshot(ordQ, snap => {
+      state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      render();
+    }, err => showToast(err.message, 'error')));
+  }
+
+  function loadPaymentsForOrder(orderId) {
+    if (state.mode === 'firebase' && state.fb && state.user) {
+      const { db, fsMod } = state.fb;
+      const pRef = fsMod.query(
+        fsMod.collection(db, 'businesses', state.user.businessId, 'orders', orderId, 'payments'),
+        fsMod.orderBy('paidAt', 'desc')
+      );
+      fsMod.getDocs(pRef).then(snap => {
+        state.orderPayments[orderId] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }).catch(e => showToast(e.message, 'error'));
+    }
+  }
+
+  function loadLocalUserSession(userObj) {
+    state.user = {
+      uid: userObj.uid,
+      email: userObj.email,
+      displayName: userObj.displayName,
+      provider: userObj.provider || 'password',
+      businessId: userObj.businessId,
+    };
+    if (userObj.theme) { state.theme = userObj.theme; Storage.set('of_theme', state.theme); applyTheme(state.theme); }
+    if (userObj.language) { state.language = userObj.language; Storage.set('of_lang', state.language); }
+    let ws = getLocalWorkspace(userObj.uid);
+    if (!ws) {
+      ws = {
+        business: { id: userObj.businessId, name: userObj.businessName || `${userObj.displayName} Services`, phone: userObj.phone || '', ownerUid: userObj.uid, createdAt: Date.now(), updatedAt: Date.now() },
+        customers: [],
+        orders: [],
+        payments: {},
+      };
+      saveLocalWorkspace(userObj.uid, ws);
+    }
+    state.business = ws.business;
+    state.customers = ws.customers || [];
+    state.orders = (ws.orders || []).slice().sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    state.orderPayments = ws.payments || {};
+    Storage.set('of_local_session_uid', userObj.uid);
+  }
+
+  function persistLocalWorkspace() {
+    if (state.mode !== 'local' || !state.user) return;
+    saveLocalWorkspace(state.user.uid, {
+      business: state.business,
+      customers: state.customers,
+      orders: state.orders,
+      payments: state.orderPayments,
+    });
+  }
+
+  function updateLocalUserRecord(patch) {
+    if (state.mode !== 'local' || !state.user) return;
+    const users = getLocalUsers();
+    const idx = users.findIndex(u => u.uid === state.user.uid);
+    if (idx !== -1) {
+      users[idx] = { ...users[idx], ...patch };
+      saveLocalUsers(users);
+    }
+  }
+
+  /* =========================================================================
+     8. DATA ACTIONS (Auth, Profile, Customers, Orders, Atomic Payments)
+     ========================================================================= */
+  async function handleLogin(email, password) {
+    email = String(email || '').trim().toLowerCase();
+    if (!email || !password) return showToast(t('authErrorRequired'), 'error');
+    if (state.mode === 'firebase' && state.fb) {
+      try {
+        await state.fb.authMod.signInWithEmailAndPassword(state.fb.auth, email, password);
+      } catch (e) {
+        showToast(e.message || t('authErrorInvalid'), 'error');
+      }
+      return;
+    }
+    const users = getLocalUsers();
+    const passHash = await hashPassword(password);
+    const found = users.find(u => u.email === email && u.passwordHash === passHash);
+    if (!found) return showToast(t('authErrorInvalid'), 'error');
+    loadLocalUserSession(found);
+    state.activeTab = 'dashboard';
+    state.selectedOrderId = null;
+    state.selectedCustomerId = null;
+    render();
+  }
+
+  async function handleRegister({ displayName, businessName, phone, email, password, confirmPassword }) {
+    email = String(email || '').trim().toLowerCase();
+    displayName = String(displayName || '').trim();
+    businessName = String(businessName || '').trim() || `${displayName} Services`;
+    if (!displayName || !email || !password) return showToast(t('authErrorRequired'), 'error');
+    if (password.length < 6) return showToast(t('authErrorShortPass'), 'error');
+    if (password !== confirmPassword) return showToast(t('authErrorPassMismatch'), 'error');
+
+    if (state.mode === 'firebase' && state.fb) {
+      try {
+        const cred = await state.fb.authMod.createUserWithEmailAndPassword(state.fb.auth, email, password);
+        await state.fb.authMod.updateProfile(cred.user, { displayName });
+        await ensureFirebaseUserAndBusiness(cred.user, { displayName, businessName, phone });
+        showToast(t('accountCreated'));
+      } catch (e) {
+        showToast(e.message || t('errorGeneric'), 'error');
+      }
+      return;
+    }
+    const users = getLocalUsers();
+    if (users.some(u => u.email === email)) return showToast(t('authErrorEmailExists'), 'error');
+    const uid = genId('usr');
+    const newUser = {
+      uid,
+      email,
+      displayName,
+      businessName,
+      phone: phone || '',
+      businessId: `biz_${uid}`,
+      provider: 'password',
+      passwordHash: await hashPassword(password),
+      theme: state.theme || 'system',
+      language: state.language || 'id',
+      createdAt: Date.now(),
+    };
+    users.push(newUser);
+    saveLocalUsers(users);
+    loadLocalUserSession(newUser);
+    state.activeTab = 'dashboard';
+    showToast(t('accountCreated'));
+    render();
+  }
+
+  async function handleGoogleSignIn() {
+    if (state.mode === 'firebase' && state.fb) {
+      const provider = new state.fb.authMod.GoogleAuthProvider();
+      try {
+        await state.fb.authMod.signInWithPopup(state.fb.auth, provider);
+      } catch (e) {
+        if (e.code === 'auth/popup-blocked') {
+          await state.fb.authMod.signInWithRedirect(state.fb.auth, provider);
+        } else {
+          showToast(e.message || t('errorGeneric'), 'error');
+        }
+      }
+      return;
+    }
+    // In local preview mode, sign in or create an isolated local Google preview account
+    const email = 'owner.google@digiwork.web.id';
+    let users = getLocalUsers();
+    let user = users.find(u => u.email === email);
+    if (!user) {
+      const uid = 'usr_google_preview';
+      user = {
+        uid,
+        email,
+        displayName: 'Google User',
+        businessName: 'DigiWork Jasa Servis',
+        phone: '081234567890',
+        businessId: `biz_${uid}`,
+        provider: 'google.com',
+        passwordHash: '',
+        theme: state.theme || 'system',
+        language: state.language || 'id',
+        createdAt: Date.now(),
+      };
+      users.push(user);
+      saveLocalUsers(users);
+    }
+    loadLocalUserSession(user);
+    state.activeTab = 'dashboard';
+    render();
+    if (!user.onboarded) {
+      openBusinessOnboardingModal();
+    }
+  }
+
+  async function handleDemoAccount() {
+    const email = 'demo@digiwork.web.id';
+    let users = getLocalUsers();
+    let user = users.find(u => u.email === email);
+    const uid = 'usr_demo_preview';
+    if (!user) {
+      user = {
+        uid,
+        email,
+        displayName: 'Raka Pratama',
+        businessName: 'Pratama Teknik AC',
+        phone: '081298765432',
+        businessId: `biz_${uid}`,
+        provider: 'password',
+        passwordHash: await hashPassword('demo1234'),
+        theme: state.theme || 'system',
+        language: state.language || 'id',
+        createdAt: Date.now(),
+      };
+      users.push(user);
+      saveLocalUsers(users);
+    }
+    if (!getLocalWorkspace(user.uid) || (getLocalWorkspace(user.uid).orders || []).length === 0) {
+      const now = Date.now();
+      const day = 86400000;
+      saveLocalWorkspace(user.uid, {
+        business: { id: user.businessId, name: 'Pratama Teknik AC', phone: '081298765432', ownerUid: user.uid, createdAt: now - 20 * day, updatedAt: now },
+        customers: [
+          { id: 'c1', name: 'Budi Santoso', phone: '081234567801', archived: false, createdAt: now - 15 * day, updatedAt: now - 15 * day },
+          { id: 'c2', name: 'Siti Rahma', phone: '085612345602', archived: false, createdAt: now - 10 * day, updatedAt: now - 10 * day },
+          { id: 'c3', name: 'Andi Wijaya', phone: '087812345603', archived: false, createdAt: now - 6 * day, updatedAt: now - 6 * day },
+        ],
+        orders: [
+          { id: 'o1', orderNumber: 'OF-2026-0001', customerId: 'c1', customerName: 'Budi Santoso', customerPhone: '081234567801', title: 'Cuci & Tambah Freon AC 1 PK', description: '2 unit AC kamar lantai 2, keluhan kurang dingin.', totalAmount: 350000, amountPaid: 350000, status: 'completed', dueDate: now - 2 * day, createdAt: now - 5 * day, updatedAt: now - 2 * day },
+          { id: 'o2', orderNumber: 'OF-2026-0002', customerId: 'c2', customerName: 'Siti Rahma', customerPhone: '085612345602', title: 'Pasang AC Baru 0.5 PK', description: 'Termasuk bracket outdoor dan pipa 3 meter.', totalAmount: 650000, amountPaid: 300000, status: 'in_progress', dueDate: now + 1 * day, createdAt: now - 2 * day, updatedAt: now - 1 * day },
+          { id: 'o3', orderNumber: 'OF-2026-0003', customerId: 'c3', customerName: 'Andi Wijaya', customerPhone: '087812345603', title: 'Pengecekan Modul AC Inverter', description: 'Outdoor tidak menyala, lampu timer berkedip.', totalAmount: 250000, amountPaid: 0, status: 'new', dueDate: now + 3 * day, createdAt: now - 3600000 * 3, updatedAt: now - 3600000 * 3 },
+        ],
+        payments: {
+          o1: [
+            { id: 'p1', amount: 150000, method: 'bank_transfer', note: 'DP awal', paidAt: now - 4 * day, createdAt: now - 4 * day },
+            { id: 'p2', amount: 200000, method: 'cash', note: 'Pelunasan di lokasi', paidAt: now - 2 * day, createdAt: now - 2 * day },
+          ],
+          o2: [
+            { id: 'p3', amount: 300000, method: 'e_wallet', note: 'DP QRIS', paidAt: now - 1 * day, createdAt: now - 1 * day },
+          ],
+          o3: []
+        }
+      });
+    }
+    loadLocalUserSession(user);
+    state.activeTab = 'dashboard';
+    render();
+  }
+
+  async function handleResetPassword(email) {
+    email = String(email || '').trim().toLowerCase();
+    if (!email) return showToast(t('authErrorRequired'), 'error');
+    if (state.mode === 'firebase' && state.fb) {
+      try {
+        await state.fb.authMod.sendPasswordResetEmail(state.fb.auth, email);
+        showToast(t('resetSentMsg', { email }));
+        state.authView = 'login';
+        render();
+      } catch (e) {
+        showToast(e.message || t('errorGeneric'), 'error');
+      }
+      return;
+    }
+    const users = getLocalUsers();
+    if (!users.some(u => u.email === email)) {
+      return showToast(t('authErrorInvalid'), 'error');
+    }
+    state.resetTargetEmail = email;
+    showToast(t('resetSentMsg', { email }));
+    render();
+  }
+
+  async function handleLocalSetNewPassword(newPassword) {
+    if (!newPassword || newPassword.length < 6) return showToast(t('authErrorShortPass'), 'error');
+    const users = getLocalUsers();
+    const idx = users.findIndex(u => u.email === state.resetTargetEmail);
+    if (idx !== -1) {
+      users[idx].passwordHash = await hashPassword(newPassword);
+      saveLocalUsers(users);
+    }
+    state.resetTargetEmail = null;
+    state.authView = 'login';
+    showToast(t('passwordUpdated'));
+    render();
+  }
+
+  async function handleLogout() {
+    cleanupListeners();
+    if (state.mode === 'firebase' && state.fb) {
+      await state.fb.authMod.signOut(state.fb.auth);
+    } else {
+      Storage.remove('of_local_session_uid');
+    }
+    state.user = null;
+    state.business = null;
+    state.customers = [];
+    state.orders = [];
+    state.orderPayments = {};
+    state.selectedOrderId = null;
+    state.selectedCustomerId = null;
+    state.authView = 'login';
+    showToast(t('logoutSuccess'));
+    render();
+  }
+
+  async function setThemePref(mode) {
+    state.theme = mode;
+    Storage.set('of_theme', mode);
+    applyTheme(mode);
+    if (state.user) {
+      if (state.mode === 'firebase' && state.fb) {
+        try {
+          await state.fb.fsMod.updateDoc(state.fb.fsMod.doc(state.fb.db, 'users', state.user.uid), { theme: mode, updatedAt: state.fb.fsMod.serverTimestamp() });
+        } catch (e) {}
+      } else {
+        updateLocalUserRecord({ theme: mode });
+      }
+    }
+    render();
+  }
+
+  async function setLangPref(lang) {
+    state.language = lang;
+    Storage.set('of_lang', lang);
+    document.documentElement.lang = lang;
+    if (state.user) {
+      if (state.mode === 'firebase' && state.fb) {
+        try {
+          await state.fb.fsMod.updateDoc(state.fb.fsMod.doc(state.fb.db, 'users', state.user.uid), { language: lang, updatedAt: state.fb.fsMod.serverTimestamp() });
+        } catch (e) {}
+      } else {
+        updateLocalUserRecord({ language: lang });
+      }
+    }
+    render();
+  }
+
+  async function saveBusinessProfile(name, phone) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    name = String(name || '').trim();
+    phone = String(phone || '').trim();
+    if (!name) return showToast(t('authErrorRequired'), 'error');
+    if (state.mode === 'firebase' && state.fb) {
+      await state.fb.fsMod.updateDoc(state.fb.fsMod.doc(state.fb.db, 'businesses', state.user.businessId), {
+        name, phone, updatedAt: state.fb.fsMod.serverTimestamp()
+      });
+      state.business = { ...state.business, name, phone };
+    } else {
+      state.business = { ...state.business, name, phone, updatedAt: Date.now() };
+      updateLocalUserRecord({ businessName: name, phone });
+      persistLocalWorkspace();
+    }
+    showToast(t('profileSaved'));
+    render();
+  }
+
+  async function saveAccountDisplayName(displayName) {
+    displayName = String(displayName || '').trim();
+    if (!displayName) return showToast(t('authErrorRequired'), 'error');
+    if (state.mode === 'firebase' && state.fb) {
+      await state.fb.fsMod.updateDoc(state.fb.fsMod.doc(state.fb.db, 'users', state.user.uid), {
+        displayName, updatedAt: state.fb.fsMod.serverTimestamp()
+      });
+      await state.fb.authMod.updateProfile(state.fb.auth.currentUser, { displayName });
+    } else {
+      updateLocalUserRecord({ displayName });
+    }
+    state.user.displayName = displayName;
+    showToast(t('accountUpdated'));
+    render();
+  }
+
+  // CUSTOMER CRUD
+  async function saveCustomer({ id, name, phone }) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    name = String(name || '').trim();
+    phone = String(phone || '').trim();
+    if (!name) return showToast(t('authErrorRequired'), 'error');
+
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      const now = fsMod.serverTimestamp();
+      if (id) {
+        await fsMod.updateDoc(fsMod.doc(db, 'businesses', state.user.businessId, 'customers', id), { name, phone, updatedAt: now });
+        showToast(t('customerUpdated'));
+        return id;
+      } else {
+        const ref = await fsMod.addDoc(fsMod.collection(db, 'businesses', state.user.businessId, 'customers'), { name, phone, archived: false, createdAt: now, updatedAt: now });
+        showToast(t('customerSaved'));
+        return ref.id;
+      }
+    } else {
+      const now = Date.now();
+      if (id) {
+        const idx = state.customers.findIndex(c => c.id === id);
+        if (idx !== -1) state.customers[idx] = { ...state.customers[idx], name, phone, updatedAt: now };
+        showToast(t('customerUpdated'));
+        persistLocalWorkspace();
+        render();
+        return id;
+      } else {
+        const newId = genId('cust');
+        state.customers.push({ id: newId, name, phone, archived: false, createdAt: now, updatedAt: now });
+        state.customers.sort((a, b) => a.name.localeCompare(b.name));
+        showToast(t('customerSaved'));
+        persistLocalWorkspace();
+        render();
+        return newId;
+      }
+    }
+  }
+
+  async function toggleArchiveCustomer(id, archived) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      await fsMod.updateDoc(fsMod.doc(db, 'businesses', state.user.businessId, 'customers', id), { archived, updatedAt: fsMod.serverTimestamp() });
+    } else {
+      const idx = state.customers.findIndex(c => c.id === id);
+      if (idx !== -1) state.customers[idx] = { ...state.customers[idx], archived, updatedAt: Date.now() };
+      persistLocalWorkspace();
+      render();
+    }
+    showToast(archived ? t('customerArchived') : t('customerRestored'));
+  }
+
+  // ORDER CRUD
+  async function saveOrder(payload) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    const orderNumber = String(payload.orderNumber || '').trim();
+    const title = String(payload.title || '').trim();
+    const totalAmount = Number(payload.totalAmount);
+    if (!orderNumber || !title || (!payload.customerId && !payload.newCustomerName)) {
+      return showToast(t('authErrorRequired'), 'error');
+    }
+    if (isNaN(totalAmount) || totalAmount < 0) {
+      return showToast(t('orderInvalidAmount'), 'error');
+    }
+    const dup = state.orders.find(o => o.orderNumber.toLowerCase() === orderNumber.toLowerCase() && o.id !== payload.id);
+    if (dup) {
+      return showToast(t('orderNumberExists'), 'error');
+    }
+
+    let customerId = payload.customerId;
+    let customerName = '';
+    let customerPhone = '';
+    if (payload.isNewCustomer && payload.newCustomerName) {
+      customerName = String(payload.newCustomerName).trim();
+      customerPhone = String(payload.newCustomerPhone || '').trim();
+      customerId = await saveCustomer({ name: customerName, phone: customerPhone });
+    } else {
+      const c = state.customers.find(x => x.id === customerId);
+      if (!c) return showToast(t('authErrorRequired'), 'error');
+      customerName = c.name;
+      customerPhone = c.phone || '';
+    }
+
+    const dueDateVal = payload.dueDate ? new Date(payload.dueDate + 'T23:59:59').getTime() : null;
+    const status = payload.status || 'new';
+    const description = String(payload.description || '').trim();
+
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      const now = fsMod.serverTimestamp();
+      if (payload.id) {
+        const existing = state.orders.find(o => o.id === payload.id);
+        if (existing && totalAmount < (Number(existing.amountPaid) || 0)) {
+          return showToast(t('payErrorExceeds', { max: formatRupiah(existing.amountPaid) }), 'error');
+        }
+        await fsMod.updateDoc(fsMod.doc(db, 'businesses', state.user.businessId, 'orders', payload.id), {
+          orderNumber, customerId, customerName, customerPhone, title, description, totalAmount, status, dueDate: dueDateVal, updatedAt: now
+        });
+        showToast(t('orderUpdated'));
+      } else {
+        const ref = await fsMod.addDoc(fsMod.collection(db, 'businesses', state.user.businessId, 'orders'), {
+          orderNumber, customerId, customerName, customerPhone, title, description, totalAmount, amountPaid: 0, status, dueDate: dueDateVal, createdAt: now, updatedAt: now
+        });
+        state.selectedOrderId = ref.id;
+        state.activeTab = 'orders';
+        showToast(t('orderSaved'));
+      }
+    } else {
+      const now = Date.now();
+      if (payload.id) {
+        const idx = state.orders.findIndex(o => o.id === payload.id);
+        if (idx !== -1) {
+          if (totalAmount < (Number(state.orders[idx].amountPaid) || 0)) {
+            return showToast(t('payErrorExceeds', { max: formatRupiah(state.orders[idx].amountPaid) }), 'error');
+          }
+          state.orders[idx] = { ...state.orders[idx], orderNumber, customerId, customerName, customerPhone, title, description, totalAmount, status, dueDate: dueDateVal, updatedAt: now };
+        }
+        showToast(t('orderUpdated'));
+      } else {
+        const newId = genId('ord');
+        state.orders.unshift({
+          id: newId, orderNumber, customerId, customerName, customerPhone, title, description, totalAmount, amountPaid: 0, status, dueDate: dueDateVal, createdAt: now, updatedAt: now
+        });
+        state.orderPayments[newId] = [];
+        state.selectedOrderId = newId;
+        state.activeTab = 'orders';
+        showToast(t('orderSaved'));
+      }
+      persistLocalWorkspace();
+    }
+    closeModal();
+    render();
+  }
+
+  async function updateOrderStatus(orderId, status) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      await fsMod.updateDoc(fsMod.doc(db, 'businesses', state.user.businessId, 'orders', orderId), { status, updatedAt: fsMod.serverTimestamp() });
+    } else {
+      const idx = state.orders.findIndex(o => o.id === orderId);
+      if (idx !== -1) state.orders[idx] = { ...state.orders[idx], status, updatedAt: Date.now() };
+      persistLocalWorkspace();
+      render();
+    }
+    showToast(t('orderUpdated'));
+  }
+
+  async function deleteOrder(orderId) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    if ((Number(order.amountPaid) || 0) > 0) {
+      return showToast(t('orderHasPaymentsError'), 'error');
+    }
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      await fsMod.deleteDoc(fsMod.doc(db, 'businesses', state.user.businessId, 'orders', orderId));
+    } else {
+      state.orders = state.orders.filter(o => o.id !== orderId);
+      delete state.orderPayments[orderId];
+      persistLocalWorkspace();
+    }
+    state.selectedOrderId = null;
+    closeModal();
+    showToast(t('orderDeleted'));
+    render();
+  }
+
+  // PAYMENTS (ATOMIC TRANSACTION FOR CONSISTENT AGGREGATES)
+  async function savePayment(orderId, { paymentId, amount, method, note, paidAt }) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    const amt = Number(amount);
+    if (isNaN(amt) || amt <= 0) return showToast(t('payErrorPositive'), 'error');
+    const paidAtMs = paidAt ? new Date(paidAt + 'T12:00:00').getTime() : Date.now();
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      const orderRef = fsMod.doc(db, 'businesses', state.user.businessId, 'orders', orderId);
+      try {
+        await fsMod.runTransaction(db, async (tx) => {
+          const snap = await tx.get(orderRef);
+          if (!snap.exists()) throw new Error('Order not found');
+          const oData = snap.data();
+          const currentPaid = Number(oData.amountPaid) || 0;
+          let delta = amt;
+          if (paymentId) {
+            const pRef = fsMod.doc(db, 'businesses', state.user.businessId, 'orders', orderId, 'payments', paymentId);
+            const pSnap = await tx.get(pRef);
+            const oldAmt = pSnap.exists() ? (Number(pSnap.data().amount) || 0) : 0;
+            delta = amt - oldAmt;
+            if (currentPaid + delta > Number(oData.totalAmount)) {
+              throw new Error(t('payErrorExceeds', { max: formatRupiah(Number(oData.totalAmount) - (currentPaid - oldAmt)) }));
+            }
+            tx.update(pRef, { amount: amt, method, note: String(note || '').trim(), paidAt: paidAtMs });
+          } else {
+            if (currentPaid + amt > Number(oData.totalAmount)) {
+              throw new Error(t('payErrorExceeds', { max: formatRupiah(Number(oData.totalAmount) - currentPaid) }));
+            }
+            const newPRef = fsMod.doc(fsMod.collection(db, 'businesses', state.user.businessId, 'orders', orderId, 'payments'));
+            tx.set(newPRef, { amount: amt, method, note: String(note || '').trim(), paidAt: paidAtMs, createdAt: fsMod.serverTimestamp() });
+          }
+          tx.update(orderRef, { amountPaid: currentPaid + delta, updatedAt: fsMod.serverTimestamp() });
+        });
+        loadPaymentsForOrder(orderId);
+        closeModal();
+        showToast(paymentId ? t('paymentUpdated') : t('paymentAdded'));
+      } catch (e) {
+        showToast(e.message || t('errorGeneric'), 'error');
+      }
+      return;
+    }
+
+    // Local atomic simulation
+    const list = state.orderPayments[orderId] || [];
+    const oldAmt = paymentId ? (Number((list.find(p => p.id === paymentId) || {}).amount) || 0) : 0;
+    const otherPaid = list.reduce((sum, p) => sum + (p.id === paymentId ? 0 : (Number(p.amount) || 0)), 0);
+    const maxAllowed = (Number(order.totalAmount) || 0) - otherPaid;
+    if (amt > maxAllowed) {
+      return showToast(t('payErrorExceeds', { max: formatRupiah(Math.max(0, maxAllowed)) }), 'error');
+    }
+    if (paymentId) {
+      const idx = list.findIndex(p => p.id === paymentId);
+      if (idx !== -1) list[idx] = { ...list[idx], amount: amt, method, note: String(note || '').trim(), paidAt: paidAtMs };
+    } else {
+      list.unshift({ id: genId('pay'), amount: amt, method, note: String(note || '').trim(), paidAt: paidAtMs, createdAt: Date.now() });
+    }
+    list.sort((a, b) => b.paidAt - a.paidAt);
+    state.orderPayments[orderId] = list;
+    const newTotalPaid = list.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const oIdx = state.orders.findIndex(o => o.id === orderId);
+    if (oIdx !== -1) state.orders[oIdx] = { ...state.orders[oIdx], amountPaid: newTotalPaid, updatedAt: Date.now() };
+    persistLocalWorkspace();
+    closeModal();
+    showToast(paymentId ? t('paymentUpdated') : t('paymentAdded'));
+    render();
+  }
+
+  async function deletePayment(orderId, paymentId) {
+    if (!state.online && state.mode === 'firebase') return showToast(t('offlineWarning'), 'warning');
+    if (state.mode === 'firebase' && state.fb) {
+      const { db, fsMod } = state.fb;
+      const orderRef = fsMod.doc(db, 'businesses', state.user.businessId, 'orders', orderId);
+      const pRef = fsMod.doc(db, 'businesses', state.user.businessId, 'orders', orderId, 'payments', paymentId);
+      try {
+        await fsMod.runTransaction(db, async (tx) => {
+          const [oSnap, pSnap] = await Promise.all([tx.get(orderRef), tx.get(pRef)]);
+          if (!oSnap.exists() || !pSnap.exists()) return;
+          const newPaid = Math.max(0, (Number(oSnap.data().amountPaid) || 0) - (Number(pSnap.data().amount) || 0));
+          tx.delete(pRef);
+          tx.update(orderRef, { amountPaid: newPaid, updatedAt: fsMod.serverTimestamp() });
+        });
+        loadPaymentsForOrder(orderId);
+        closeModal();
+        showToast(t('paymentDeleted'));
+      } catch (e) {
+        showToast(e.message || t('errorGeneric'), 'error');
+      }
+      return;
+    }
+    const list = (state.orderPayments[orderId] || []).filter(p => p.id !== paymentId);
+    state.orderPayments[orderId] = list;
+    const newTotalPaid = list.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+    const oIdx = state.orders.findIndex(o => o.id === orderId);
+    if (oIdx !== -1) state.orders[oIdx] = { ...state.orders[oIdx], amountPaid: newTotalPaid, updatedAt: Date.now() };
+    persistLocalWorkspace();
+    closeModal();
+    showToast(t('paymentDeleted'));
+    render();
+  }
+
+  function openWhatsApp(phone, message) {
+    const clean = normalizePhoneWA(phone);
+    if (!clean) return showToast(t('waNoPhone'), 'warning');
+    const url = `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  /* =========================================================================
+     9. BADGE RENDERERS
+     ========================================================================= */
+  function renderJobBadge(status) {
+    const styles = {
+      new: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/60',
+      in_progress: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+      completed: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+      cancelled: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800/60',
+    };
+    return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap ${styles[status] || styles.new}">${escapeHtml(t('status_' + status))}</span>`;
+  }
+
+  function renderPayBadge(order) {
+    const ps = getPaymentStatus(order);
+    const styles = {
+      paid: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300',
+      partial: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300',
+      unpaid: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+    };
+    const dot = ps === 'paid' ? 'bg-emerald-500' : ps === 'partial' ? 'bg-amber-500' : 'bg-slate-400';
+    return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${styles[ps]}"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${escapeHtml(t('pay_' + ps))}</span>`;
+  }
+
+  /* =========================================================================
+     10. VIEW RENDERERS
+     ========================================================================= */
+  function render() {
+    const root = document.getElementById('app-root');
+    if (!root) return;
+
+    if (!state.user) {
+      root.innerHTML = renderAuthScreen();
+      bindAuthEvents();
+      return;
+    }
+
+    const activeView = getActiveViewHtml();
+    root.innerHTML = `
+      <div class="min-h-screen flex flex-col md:flex-row">
+        <!-- Desktop Sidebar -->
+        <aside class="hidden md:flex md:w-64 lg:w-68 shrink-0 flex-col bg-white dark:bg-darkcard border-r border-[#E4E9E6] dark:border-darkborder sticky top-0 h-screen">
+          <div class="p-5 flex items-center gap-3 border-b border-[#E4E9E6] dark:border-darkborder">
+            <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">${Icons.logo}</div>
+            <div class="min-w-0">
+              <div class="font-bold text-base tracking-tight text-[#0F1D16] dark:text-white leading-tight truncate">${escapeHtml(t('appName'))}</div>
+              <div class="text-[11px] text-[#5C6B63] dark:text-[#96A89E] truncate">${escapeHtml(state.business ? state.business.name : t('byDigiwork'))}</div>
+            </div>
+          </div>
+
+          <div class="p-3">
+            <button data-action="open-new-order" class="w-full flex items-center justify-center gap-2 bg-accent-600 hover:bg-accent-700 active:scale-[0.98] transition text-white font-semibold text-sm py-2.5 px-4 rounded-xl shadow-fab">
+              ${Icons.plus}<span>${escapeHtml(t('navNewOrder'))}</span>
+            </button>
+          </div>
+
+          <nav class="flex-1 px-3 py-1 space-y-1">
+            ${renderSidebarItem('dashboard', 'home', t('navDashboard'))}
+            ${renderSidebarItem('orders', 'orders', t('navOrders'))}
+            ${renderSidebarItem('customers', 'users', t('navCustomers'))}
+            ${renderSidebarItem('settings', 'settings', t('navSettings'))}
+          </nav>
+
+          <div class="p-3 border-t border-[#E4E9E6] dark:border-darkborder space-y-2.5">
+            <!-- Quick Theme & Language Controls -->
+            <div class="flex items-center justify-between gap-2 px-1">
+              <button data-action="cycle-theme" class="flex-1 flex items-center justify-center gap-1.5 text-xs font-medium py-1.5 px-2 rounded-lg bg-[#F4F6F5] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] hover:bg-brand-50 dark:hover:bg-darkborder transition">
+                ${state.theme === 'dark' ? Icons.moon : state.theme === 'light' ? Icons.sun : Icons.monitor}
+                <span>${escapeHtml(state.theme === 'dark' ? t('themeDark') : state.theme === 'light' ? t('themeLight') : t('themeSystem'))}</span>
+              </button>
+              <button data-action="toggle-lang" class="flex items-center justify-center gap-1 text-xs font-bold py-1.5 px-2.5 rounded-lg bg-[#F4F6F5] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] hover:bg-brand-50 dark:hover:bg-darkborder transition uppercase">
+                ${Icons.globe}<span>${escapeHtml(state.language)}</span>
+              </button>
+            </div>
+            <!-- User Info + Logout -->
+            <div class="flex items-center gap-2.5 p-2 rounded-xl bg-[#F4F6F5] dark:bg-darkelevated">
+              <div class="w-8 h-8 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                ${escapeHtml((state.user.displayName || 'U').charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold truncate">${escapeHtml(state.user.displayName)}</div>
+                <div class="text-[10px] text-[#5C6B63] dark:text-[#96A89E] truncate">${escapeHtml(state.user.email)}</div>
+              </div>
+              <button data-action="confirm-logout" title="${escapeHtml(t('logout'))}" class="p-1.5 rounded-lg text-[#5C6B63] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition">
+                ${Icons.logout}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Main Content Column -->
+        <div class="flex-1 flex flex-col min-w-0">
+          <!-- Mobile Emerald Header (inspired by Ref 1) -->
+          <header class="md:hidden sticky top-0 z-30 bg-brand-600 dark:bg-darkcard text-white border-b border-transparent dark:border-darkborder">
+            <div class="px-4 py-3 flex items-center justify-between gap-2">
+              <div class="min-w-0 flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center shrink-0">${Icons.logo}</div>
+                <div class="min-w-0">
+                  <div class="text-[11px] text-white/80 dark:text-[#96A89E] leading-none mb-0.5">${escapeHtml(getGreeting())}</div>
+                  <div class="font-bold text-sm truncate leading-tight">${escapeHtml(state.business ? state.business.name : t('appName'))}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-action="toggle-lang" class="h-8 px-2 rounded-lg bg-white/15 dark:bg-darkelevated text-[11px] font-bold uppercase flex items-center gap-1">
+                  ${escapeHtml(state.language)}
+                </button>
+                <button data-action="cycle-theme" class="w-8 h-8 rounded-lg bg-white/15 dark:bg-darkelevated flex items-center justify-center">
+                  ${state.theme === 'dark' ? Icons.moon : state.theme === 'light' ? Icons.sun : Icons.monitor}
+                </button>
+              </div>
+            </div>
+          </header>
+
+          ${state.user && state.user.email === 'demo@digiwork.web.id' ? `
+            <div class="bg-amber-50 dark:bg-amber-950/50 border-b border-amber-200 dark:border-amber-800/60 px-4 py-2 flex items-center justify-between gap-2 text-xs">
+              <span class="text-amber-900 dark:text-amber-200 font-medium">${escapeHtml(t('demoBannerText'))}</span>
+              <button data-action="demo-to-register" class="shrink-0 px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold transition">${escapeHtml(t('demoRegisterNow'))}</button>
+            </div>
+          ` : ''}
+
+          <!-- Main Scrollable Canvas -->
+          <main class="flex-1 w-full max-w-5xl mx-auto px-4 md:px-7 py-5 safe-pb md:pb-10">
+            ${state.loading ? `<div class="py-16 text-center text-sm text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('loading'))}</div>` : activeView}
+          </main>
+        </div>
+
+        <!-- Mobile Floating Bottom Navigation Bar (inspired by Ref 2 with Orange Center FAB) -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-darkcard/95 backdrop-blur-md border-t border-[#E4E9E6] dark:border-darkborder shadow-nav safe-bottom-bar">
+          <div class="max-w-md mx-auto h-16 px-2 grid grid-cols-5 items-center relative">
+            ${renderBottomNavItem('dashboard', 'home', t('navDashboard'))}
+            ${renderBottomNavItem('orders', 'orders', t('navOrders'))}
+            <div class="flex items-center justify-center">
+              <button data-action="open-new-order" aria-label="${escapeHtml(t('navNewOrder'))}" class="-mt-5 w-14 h-12 rounded-2xl bg-accent-600 hover:bg-accent-700 active:scale-95 transition text-white flex items-center justify-center shadow-fab ring-4 ring-[#F4F6F5] dark:ring-darkbg">
+                ${Icons.plus}
+              </button>
+            </div>
+            ${renderBottomNavItem('customers', 'users', t('navCustomers'))}
+            ${renderBottomNavItem('settings', 'settings', t('navSettings'))}
+          </div>
+        </nav>
+      </div>
+    `;
+
+    bindMainEvents();
+  }
+
+  function renderSidebarItem(tab, icon, label) {
+    const active = state.activeTab === tab;
+    return `
+      <button data-nav="${tab}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+        active
+          ? 'bg-brand-600 text-white shadow-sm'
+          : 'text-[#36453E] dark:text-[#C8D6CE] hover:bg-[#F4F6F5] dark:hover:bg-darkelevated'
+      }">
+        ${Icons[icon]}<span>${escapeHtml(label)}</span>
+      </button>
+    `;
+  }
+
+  function renderBottomNavItem(tab, icon, label) {
+    const active = state.activeTab === tab;
+    return `
+      <button data-nav="${tab}" class="flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-xl transition ${
+        active ? 'text-brand-600 dark:text-brand-200 font-semibold' : 'text-[#6A7A72] dark:text-[#86998E]'
+      }">
+        ${Icons[icon]}
+        <span class="text-[10px] leading-tight">${escapeHtml(label)}</span>
+      </button>
+    `;
+  }
+
+  function getActiveViewHtml() {
+    if (state.activeTab === 'orders' && state.selectedOrderId) return renderOrderDetail();
+    if (state.activeTab === 'customers' && state.selectedCustomerId) return renderCustomerDetail();
+    if (state.activeTab === 'orders') return renderOrdersList();
+    if (state.activeTab === 'customers') return renderCustomersList();
+    if (state.activeTab === 'settings') return renderSettings();
+    return renderDashboard();
+  }
+
+  /* =========================================================================
+     10A. AUTHENTICATION SCREEN (Login / Register / Reset Password)
+     ========================================================================= */
+  function renderAuthScreen() {
+    const view = state.authView;
+    const isFb = state.mode === 'firebase';
+    return `
+      <div class="min-h-screen flex flex-col items-center justify-center p-4 bg-[#F4F6F5] dark:bg-darkbg">
+        <!-- Top Floating Controls -->
+        <div class="w-full max-w-md flex items-center justify-end mb-5">
+          <div class="flex items-center gap-1.5">
+            <button data-action="toggle-lang" class="h-8 px-2.5 rounded-lg bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder text-xs font-bold uppercase flex items-center gap-1 shadow-soft">
+              ${Icons.globe}<span>${escapeHtml(state.language)}</span>
+            </button>
+            <button data-action="cycle-theme" class="w-8 h-8 rounded-lg bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder flex items-center justify-center shadow-soft">
+              ${state.theme === 'dark' ? Icons.moon : state.theme === 'light' ? Icons.sun : Icons.monitor}
+            </button>
+          </div>
+        </div>
+
+        <!-- Auth Card -->
+        <div class="w-full max-w-md bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder shadow-card overflow-hidden animate-enter">
+          <div class="bg-brand-600 text-white px-6 py-6">
+            <div class="flex items-center gap-3 mb-2">
+              <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center">${Icons.logo}</div>
+              <div>
+                <h1 class="text-xl font-bold tracking-tight leading-none">${escapeHtml(t('appName'))}</h1>
+                <p class="text-[11px] text-white/80 mt-1">${escapeHtml(t('tagline'))}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-6">
+            <h2 class="text-lg font-bold mb-1">${escapeHtml(
+              view === 'register' ? t('createAccountTitle') : view === 'reset' ? t('resetPasswordTitle') : t('welcomeBack')
+            )}</h2>
+            <p class="text-xs text-[#5C6B63] dark:text-[#96A89E] mb-5">${escapeHtml(
+              view === 'register' ? t('registerSubtitle') : view === 'reset' ? t('resetSubtitle') : t('loginSubtitle')
+            )}</p>
+
+            ${view === 'login' ? `
+              <form id="login-form" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">${escapeHtml(t('email'))}</label>
+                  <input type="email" name="email" required autocomplete="email" placeholder="nama@usaha.com" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                </div>
+                <div>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-xs font-semibold">${escapeHtml(t('password'))}</label>
+                    <button type="button" data-auth-view="reset" class="text-xs font-medium text-brand-600 dark:text-brand-200 hover:underline">${escapeHtml(t('forgotPassword'))}</button>
+                  </div>
+                  <input type="password" name="password" required autocomplete="current-password" placeholder="••••••" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition active:scale-[0.98]">${escapeHtml(t('signIn'))}</button>
+              </form>
+
+              <div class="flex items-center gap-3 my-4">
+                <div class="h-px flex-1 bg-[#E4E9E6] dark:bg-darkborder"></div>
+                <span class="text-[11px] text-[#7A8A82]">${escapeHtml(t('orContinueWith'))}</span>
+                <div class="h-px flex-1 bg-[#E4E9E6] dark:bg-darkborder"></div>
+              </div>
+
+              <button data-action="google-signin" class="w-full py-2.5 px-4 rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-white dark:bg-darkelevated hover:bg-[#F8FAF9] dark:hover:bg-darkborder text-sm font-semibold flex items-center justify-center gap-2.5 transition">
+                ${Icons.google}<span>${escapeHtml(t('googleSignIn'))}</span>
+              </button>
+
+              ${!isFb ? `
+                <button data-action="try-demo" class="w-full mt-2.5 py-2 px-4 rounded-xl bg-accent-600/10 hover:bg-accent-600/15 text-accent-700 dark:text-orange-300 text-xs font-semibold transition">
+                  ${escapeHtml(t('tryDemo'))}
+                </button>
+              ` : ''}
+
+              <p class="text-center text-xs text-[#5C6B63] dark:text-[#96A89E] mt-5">
+                ${escapeHtml(t('noAccount'))}
+                <button data-auth-view="register" class="font-semibold text-brand-600 dark:text-brand-200 hover:underline ml-1">${escapeHtml(t('signUp'))}</button>
+              </p>
+            ` : view === 'register' ? `
+              <form id="register-form" class="space-y-3">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">${escapeHtml(t('fullName'))}</label>
+                  <input type="text" name="displayName" required placeholder="Budi Santoso" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">${escapeHtml(t('businessName'))}</label>
+                    <input type="text" name="businessName" required placeholder="Maju Jaya Servis" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">${escapeHtml(t('whatsappNumber'))}</label>
+                    <input type="tel" name="phone" placeholder="081234567890" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">${escapeHtml(t('email'))}</label>
+                  <input type="email" name="email" required autocomplete="email" placeholder="nama@usaha.com" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">${escapeHtml(t('password'))}</label>
+                    <input type="password" name="password" required minlength="6" placeholder="Min. 6" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">${escapeHtml(t('confirmPassword'))}</label>
+                    <input type="password" name="confirmPassword" required minlength="6" placeholder="••••••" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">${escapeHtml(t('signUp'))}</button>
+              </form>
+              <p class="text-center text-xs text-[#5C6B63] dark:text-[#96A89E] mt-5">
+                ${escapeHtml(t('hasAccount'))}
+                <button data-auth-view="login" class="font-semibold text-brand-600 dark:text-brand-200 hover:underline ml-1">${escapeHtml(t('signIn'))}</button>
+              </p>
+            ` : `
+              ${state.resetTargetEmail ? `
+                <div class="p-3 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-800 dark:text-brand-100 text-xs mb-4">${escapeHtml(t('resetLocalNote'))}</div>
+                <form id="reset-local-form" class="space-y-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">${escapeHtml(t('newPassword'))}</label>
+                    <input type="password" name="newPassword" required minlength="6" placeholder="Min. 6" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">${escapeHtml(t('updatePassword'))}</button>
+                </form>
+              ` : `
+                <form id="reset-form" class="space-y-3.5">
+                  <div>
+                    <label class="block text-xs font-semibold mb-1">${escapeHtml(t('email'))}</label>
+                    <input type="email" name="email" required placeholder="nama@usaha.com" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-600" />
+                  </div>
+                  <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">${escapeHtml(t('sendResetLink'))}</button>
+                </form>
+              `}
+              <p class="text-center text-xs mt-5">
+                <button data-auth-view="login" class="font-semibold text-brand-600 dark:text-brand-200 hover:underline">${escapeHtml(t('backToLogin'))}</button>
+              </p>
+            `}
+          </div>
+        </div>
+
+
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     10B. DASHBOARD VIEW (Strictly per overflow.md 5.7 — No Complex Charts)
+     ========================================================================= */
+  function renderDashboard() {
+    const activeOrders = state.orders.filter(o => o.status !== 'cancelled');
+    const countNew = state.orders.filter(o => o.status === 'new').length;
+    const countInProgress = state.orders.filter(o => o.status === 'in_progress').length;
+    const countCompleted = state.orders.filter(o => o.status === 'completed').length;
+    const countUnpaid = activeOrders.filter(o => getPaymentStatus(o) !== 'paid' && (Number(o.totalAmount) || 0) > (Number(o.amountPaid) || 0)).length;
+
+    const totalJobValue = activeOrders.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+    const totalPaid = activeOrders.reduce((s, o) => s + (Number(o.amountPaid) || 0), 0);
+    const remaining = Math.max(0, totalJobValue - totalPaid);
+
+    const recent = state.orders.slice(0, 6);
+
+    return `
+      <div class="space-y-5 animate-enter">
+        <!-- Desktop Heading -->
+        <div class="hidden md:flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(getGreeting())}, ${escapeHtml(state.user.displayName)}</p>
+            <h1 class="text-2xl font-bold tracking-tight mt-0.5">${escapeHtml(state.business ? state.business.name : t('appName'))}</h1>
+          </div>
+          <button data-action="open-new-order" class="flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+            ${Icons.plus}<span>${escapeHtml(t('navNewOrder'))}</span>
+          </button>
+        </div>
+
+        <!-- Financial Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-4 shadow-soft">
+            <div class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E] mb-1">${escapeHtml(t('totalJobValue'))}</div>
+            <div class="text-xl sm:text-2xl font-bold tabular-nums tracking-tight">${escapeHtml(formatRupiah(totalJobValue))}</div>
+          </div>
+          <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-4 shadow-soft">
+            <div class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E] mb-1">${escapeHtml(t('totalPaid'))}</div>
+            <div class="text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">${escapeHtml(formatRupiah(totalPaid))}</div>
+          </div>
+          <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-4 shadow-soft">
+            <div class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E] mb-1">${escapeHtml(t('remainingBalance'))}</div>
+            <div class="text-xl sm:text-2xl font-bold tabular-nums tracking-tight ${remaining > 0 ? 'text-accent-600 dark:text-orange-400' : 'text-[#0F1D16] dark:text-white'}">${escapeHtml(formatRupiah(remaining))}</div>
+          </div>
+        </section>
+
+        <!-- Job Status Counts (2x2 mobile / 4-col desktop, inspired by Ref 1) -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <button data-jump-filter="new" class="text-left bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-3.5 hover:border-blue-400 transition shadow-soft">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('newJobs'))}</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums">${countNew}</div>
+          </button>
+          <button data-jump-filter="in_progress" class="text-left bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-3.5 hover:border-amber-400 transition shadow-soft">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('inProgressJobs'))}</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums">${countInProgress}</div>
+          </button>
+          <button data-jump-filter="completed" class="text-left bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-3.5 hover:border-emerald-400 transition shadow-soft">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('completedJobs'))}</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums">${countCompleted}</div>
+          </button>
+          <button data-jump-filter="unpaid" class="text-left bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-3.5 hover:border-accent-500 transition shadow-soft">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('unpaidJobs'))}</span>
+              <span class="w-2.5 h-2.5 rounded-full bg-accent-600"></span>
+            </div>
+            <div class="text-2xl font-bold tabular-nums">${countUnpaid}</div>
+          </button>
+        </section>
+
+        <!-- Needs Follow-Up (Unpaid / Partial Recovery Trigger) -->
+        ${(() => {
+          const followUps = activeOrders
+            .filter(o => (Number(o.totalAmount) || 0) > (Number(o.amountPaid) || 0))
+            .slice(0, 3);
+          if (followUps.length === 0) return '';
+          return `
+            <section class="bg-white dark:bg-darkcard rounded-2xl border border-orange-200/80 dark:border-orange-900/50 shadow-soft overflow-hidden">
+              <div class="px-4 py-3 bg-orange-50/70 dark:bg-orange-950/30 border-b border-orange-200/60 dark:border-orange-900/40 flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-bold text-sm text-accent-700 dark:text-orange-300">${escapeHtml(t('followUpTitle'))}</h2>
+                  <p class="text-[11px] text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('followUpSubtitle'))}</p>
+                </div>
+                <button data-jump-filter="unpaid" class="text-xs font-semibold text-accent-700 dark:text-orange-300 hover:underline">${escapeHtml(t('viewAll'))} →</button>
+              </div>
+              <div class="divide-y divide-[#EEF2F0] dark:divide-darkborder">
+                ${followUps.map(o => {
+                  const rem = Math.max(0, (Number(o.totalAmount) || 0) - (Number(o.amountPaid) || 0));
+                  const msg = t('waMsgReminder', { name: o.customerName, title: o.title, orderNumber: o.orderNumber, remaining: formatRupiah(rem) });
+                  return `
+                    <div class="px-4 py-3 flex items-center justify-between gap-3">
+                      <button data-open-order="${escapeHtml(o.id)}" class="min-w-0 flex-1 text-left">
+                        <div class="font-semibold text-sm truncate">${escapeHtml(o.customerName)} — ${escapeHtml(o.title)}</div>
+                        <div class="text-xs font-bold text-accent-600 dark:text-orange-400 tabular-nums mt-0.5">${escapeHtml(t('remainingBalance'))}: ${escapeHtml(formatRupiah(rem))}</div>
+                      </button>
+                      <button data-wa-phone="${escapeHtml(o.customerPhone)}" data-wa-msg="${escapeHtml(msg)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white text-xs font-semibold transition">
+                        ${Icons.whatsapp}<span>${escapeHtml(t('waRemindShort'))}</span>
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </section>
+          `;
+        })()}
+
+        <!-- Recent Orders List -->
+        <section class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder shadow-soft overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-[#E4E9E6] dark:border-darkborder flex items-center justify-between">
+            <h2 class="font-bold text-sm sm:text-base">${escapeHtml(t('recentOrders'))}</h2>
+            <button data-nav="orders" class="text-xs font-semibold text-brand-600 dark:text-brand-200 hover:underline">${escapeHtml(t('viewAll'))} →</button>
+          </div>
+          ${recent.length === 0 ? `
+            <div class="px-6 py-12 text-center">
+              <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-50 dark:bg-darkelevated text-brand-600 dark:text-brand-200 flex items-center justify-center mb-3">${Icons.orders}</div>
+              <div class="font-semibold text-sm mb-1">${escapeHtml(t('noOrdersYet'))}</div>
+              <p class="text-xs text-[#5C6B63] dark:text-[#96A89E] max-w-xs mx-auto mb-4">${escapeHtml(t('noOrdersDesc'))}</p>
+              <button data-action="open-new-order" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition">
+                ${Icons.plus}<span>${escapeHtml(t('createFirstOrder'))}</span>
+              </button>
+            </div>
+          ` : `
+            <div class="divide-y divide-[#EEF2F0] dark:divide-darkborder">
+              ${recent.map(o => renderOrderRow(o)).join('')}
+            </div>
+          `}
+        </section>
+      </div>
+    `;
+  }
+
+  function renderOrderRow(o) {
+    const remaining = Math.max(0, (Number(o.totalAmount) || 0) - (Number(o.amountPaid) || 0));
+    return `
+      <button data-open-order="${escapeHtml(o.id)}" class="w-full text-left px-4 py-3.5 hover:bg-[#F8FAF9] dark:hover:bg-darkelevated/70 transition flex items-start justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs font-bold text-brand-600 dark:text-brand-200 tabular-nums">${escapeHtml(o.orderNumber)}</span>
+            <span class="text-[11px] text-[#7A8A82] dark:text-[#86998E]">• ${escapeHtml(formatDate(o.createdAt, true))}</span>
+          </div>
+          <div class="font-semibold text-sm text-[#0F1D16] dark:text-white truncate mt-0.5">${escapeHtml(o.title)}</div>
+          <div class="text-xs text-[#5C6B63] dark:text-[#96A89E] truncate mt-0.5">${escapeHtml(o.customerName)}</div>
+          <div class="flex items-center gap-1.5 flex-wrap mt-2">
+            ${renderJobBadge(o.status)}
+            ${o.status !== 'cancelled' ? renderPayBadge(o) : ''}
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <div class="font-bold text-sm tabular-nums">${escapeHtml(formatRupiah(o.totalAmount))}</div>
+          ${o.status !== 'cancelled' && remaining > 0 ? `<div class="text-[11px] font-medium text-accent-600 dark:text-orange-400 tabular-nums mt-0.5">-${escapeHtml(formatRupiah(remaining))}</div>` : ''}
+        </div>
+      </button>
+    `;
+  }
+
+  /* =========================================================================
+     10C. ORDERS LIST VIEW (Inspired by Ref 2)
+     ========================================================================= */
+  function renderOrdersList() {
+    const q = state.orderSearch.trim().toLowerCase();
+    const filtered = state.orders.filter(o => {
+      if (state.orderFilter === 'unpaid') {
+        if (o.status === 'cancelled') return false;
+        if (getPaymentStatus(o) === 'paid') return false;
+      } else if (state.orderFilter !== 'all' && o.status !== state.orderFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (o.orderNumber || '').toLowerCase().includes(q)
+        || (o.title || '').toLowerCase().includes(q)
+        || (o.customerName || '').toLowerCase().includes(q)
+        || (o.customerPhone || '').toLowerCase().includes(q);
+    });
+
+    const filters = [
+      { id: 'all', label: t('filterAll') },
+      { id: 'new', label: t('status_new') },
+      { id: 'in_progress', label: t('status_in_progress') },
+      { id: 'completed', label: t('status_completed') },
+      { id: 'unpaid', label: t('unpaidJobs') },
+      { id: 'cancelled', label: t('status_cancelled') },
+    ];
+
+    return `
+      <div class="space-y-4 animate-enter">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight">${escapeHtml(t('ordersTitle'))}</h1>
+            <p class="text-xs text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('orderCount', { n: filtered.length }))}</p>
+          </div>
+          <button data-action="open-new-order" class="hidden md:flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2 px-4 rounded-xl transition">
+            ${Icons.plus}<span>${escapeHtml(t('navNewOrder'))}</span>
+          </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A8A82]">${Icons.search}</span>
+          <input id="order-search-input" type="search" value="${escapeHtml(state.orderSearch)}" placeholder="${escapeHtml(t('searchOrdersPlaceholder'))}" class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 shadow-soft" />
+        </div>
+
+        <!-- Horizontal Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          ${filters.map(f => {
+            const active = state.orderFilter === f.id;
+            return `<button data-order-filter="${f.id}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition border ${
+              active
+                ? 'bg-[#0F1D16] dark:bg-brand-600 text-white border-transparent'
+                : 'bg-white dark:bg-darkcard text-[#4A5951] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500/40'
+            }">${escapeHtml(f.label)}</button>`;
+          }).join('')}
+        </div>
+
+        <!-- Order List -->
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder shadow-soft overflow-hidden">
+          ${filtered.length === 0 ? `
+            <div class="px-6 py-12 text-center">
+              <div class="font-semibold text-sm mb-1">${escapeHtml(state.orders.length === 0 ? t('noOrdersYet') : t('noMatchingOrders'))}</div>
+              ${state.orders.length === 0 ? `<p class="text-xs text-[#5C6B63] dark:text-[#96A89E] mb-4">${escapeHtml(t('noOrdersDesc'))}</p><button data-action="open-new-order" class="inline-flex items-center gap-1.5 bg-brand-600 text-white text-xs font-semibold px-4 py-2 rounded-xl">${Icons.plus}<span>${escapeHtml(t('createFirstOrder'))}</span></button>` : ''}
+            </div>
+          ` : `
+            <div class="divide-y divide-[#EEF2F0] dark:divide-darkborder">
+              ${filtered.map(o => renderOrderRow(o)).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     10D. ORDER DETAIL VIEW (Status, Payments History, WhatsApp Click-to-Chat)
+     ========================================================================= */
+  function renderOrderDetail() {
+    const o = state.orders.find(x => x.id === state.selectedOrderId);
+    if (!o) {
+      state.selectedOrderId = null;
+      return renderOrdersList();
+    }
+    const payments = state.orderPayments[o.id] || [];
+    const total = Number(o.totalAmount) || 0;
+    const paid = Number(o.amountPaid) || 0;
+    const remaining = Math.max(0, total - paid);
+    const pct = total > 0 ? Math.min(100, Math.round((paid / total) * 100)) : 0;
+
+    const waCompletedMsg = t('waMsgCompleted', { name: o.customerName, title: o.title, orderNumber: o.orderNumber });
+    const waReminderMsg = t('waMsgReminder', { name: o.customerName, title: o.title, orderNumber: o.orderNumber, remaining: formatRupiah(remaining) });
+
+    return `
+      <div class="space-y-4 animate-enter">
+        <!-- Back & Action Row -->
+        <div class="flex items-center justify-between gap-2">
+          <button data-action="close-order-detail" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#36453E] dark:text-[#C8D6CE] hover:text-brand-600 transition">
+            ${Icons.back}<span>${escapeHtml(t('back'))}</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button data-action="open-edit-order" data-id="${escapeHtml(o.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder text-xs font-semibold hover:border-brand-500 transition">
+              ${Icons.edit}<span>${escapeHtml(t('edit'))}</span>
+            </button>
+            <button data-action="confirm-delete-order" data-id="${escapeHtml(o.id)}" class="inline-flex items-center justify-center p-1.5 rounded-xl bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition" title="${escapeHtml(t('deleteOrder'))}">
+              ${Icons.trash}
+            </button>
+          </div>
+        </div>
+
+        <!-- Order Header Card -->
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft">
+          <div class="flex items-start justify-between gap-3 flex-wrap mb-3">
+            <div>
+              <div class="text-xs font-bold text-brand-600 dark:text-brand-200 tabular-nums">${escapeHtml(o.orderNumber)}</div>
+              <h1 class="text-lg sm:text-xl font-bold mt-0.5">${escapeHtml(o.title)}</h1>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${renderJobBadge(o.status)}
+              ${o.status !== 'cancelled' ? renderPayBadge(o) : ''}
+            </div>
+          </div>
+
+          ${o.description ? `<p class="text-sm text-[#4A5951] dark:text-[#C8D6CE] whitespace-pre-line mb-4">${escapeHtml(o.description)}</p>` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-[#EEF2F0] dark:border-darkborder text-xs">
+            <div>
+              <div class="text-[#7A8A82] dark:text-[#86998E] mb-0.5">${escapeHtml(t('customer'))}</div>
+              <button data-open-customer="${escapeHtml(o.customerId)}" class="font-semibold text-brand-600 dark:text-brand-200 hover:underline">${escapeHtml(o.customerName)}</button>
+              <div class="text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(o.customerPhone || '—')}</div>
+            </div>
+            <div>
+              <div class="text-[#7A8A82] dark:text-[#86998E] mb-0.5">${escapeHtml(t('createdAt'))}</div>
+              <div class="font-semibold">${escapeHtml(formatDate(o.createdAt))}</div>
+            </div>
+            <div>
+              <div class="text-[#7A8A82] dark:text-[#86998E] mb-0.5">${escapeHtml(t('dueDate'))}</div>
+              <div class="font-semibold">${escapeHtml(o.dueDate ? formatDate(o.dueDate) : '—')}</div>
+            </div>
+          </div>
+
+          <!-- Quick Status Switcher -->
+          <div class="mt-4 pt-3 border-t border-[#EEF2F0] dark:border-darkborder">
+            <div class="text-[11px] font-semibold text-[#7A8A82] uppercase tracking-wider mb-2">${escapeHtml(t('changeStatus'))}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              ${['new', 'in_progress', 'completed', 'cancelled'].map(st => {
+                const active = o.status === st;
+                return `<button data-set-status="${st}" data-order-id="${escapeHtml(o.id)}" class="py-2 px-2 rounded-xl text-xs font-semibold border transition ${
+                  active
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                    : 'bg-[#F8FAF9] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500'
+                }">${escapeHtml(t('status_' + st))}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- WhatsApp Click-to-Chat Actions -->
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-4 shadow-soft">
+          <div class="flex items-center gap-2 text-xs font-bold mb-2.5 text-[#0F1D16] dark:text-white">
+            <span class="text-[#25D366]">${Icons.whatsapp}</span>
+            <span>${escapeHtml(t('contactCustomerWA'))}</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button data-action="open-receipt" data-order-id="${escapeHtml(o.id)}" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#0F1D16] dark:bg-brand-600 hover:opacity-90 text-white text-xs font-semibold transition">
+              ${Icons.receipt}<span>${escapeHtml(t('receiptBtn'))}</span>
+            </button>
+            <button data-wa-phone="${escapeHtml(o.customerPhone)}" data-wa-msg="${escapeHtml(waCompletedMsg)}" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white text-xs font-semibold transition">
+              ${Icons.whatsapp}<span>${escapeHtml(t('waCompletedBtn'))}</span>
+            </button>
+            <button data-wa-phone="${escapeHtml(o.customerPhone)}" data-wa-msg="${escapeHtml(waReminderMsg)}" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/70 text-xs font-semibold transition">
+              ${Icons.whatsapp}<span>${escapeHtml(t('waReminderBtn'))}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Payment Summary & Progress -->
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h2 class="font-bold text-sm sm:text-base">${escapeHtml(t('paymentSummary'))}</h2>
+            ${o.status !== 'cancelled' && remaining > 0 ? `
+              <button data-action="open-add-payment" data-order-id="${escapeHtml(o.id)}" class="inline-flex items-center gap-1.5 bg-accent-600 hover:bg-accent-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition shadow-sm">
+                ${Icons.plus}<span>${escapeHtml(t('addPayment'))}</span>
+              </button>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 mb-4">
+            <div class="p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated">
+              <div class="text-[11px] text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('totalJobValue'))}</div>
+              <div class="font-bold text-sm sm:text-base tabular-nums mt-0.5">${escapeHtml(formatRupiah(total))}</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40">
+              <div class="text-[11px] text-emerald-700 dark:text-emerald-300">${escapeHtml(t('paidAmount'))}</div>
+              <div class="font-bold text-sm sm:text-base tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">${escapeHtml(formatRupiah(paid))}</div>
+            </div>
+            <div class="p-3 rounded-xl ${remaining > 0 ? 'bg-orange-50 dark:bg-orange-950/40' : 'bg-[#F8FAF9] dark:bg-darkelevated'}">
+              <div class="text-[11px] ${remaining > 0 ? 'text-accent-700 dark:text-orange-300' : 'text-[#5C6B63] dark:text-[#96A89E]'}">${escapeHtml(t('remainingBalance'))}</div>
+              <div class="font-bold text-sm sm:text-base tabular-nums ${remaining > 0 ? 'text-accent-700 dark:text-orange-300' : ''} mt-0.5">${escapeHtml(formatRupiah(remaining))}</div>
+            </div>
+          </div>
+
+          <div class="w-full h-2 rounded-full bg-[#E9EEEC] dark:bg-darkelevated overflow-hidden mb-5">
+            <div class="h-full bg-brand-600 transition-all duration-300" style="width:${pct}%"></div>
+          </div>
+
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[#7A8A82] mb-2.5">${escapeHtml(t('paymentHistory'))}</h3>
+          ${payments.length === 0 ? `
+            <div class="py-6 text-center text-xs text-[#7A8A82] dark:text-[#86998E] bg-[#F8FAF9] dark:bg-darkelevated/50 rounded-xl">${escapeHtml(t('noPaymentsYet'))}</div>
+          ` : `
+            <div class="divide-y divide-[#EEF2F0] dark:divide-darkborder">
+              ${payments.map(p => `
+                <div class="py-3 flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="font-bold text-sm tabular-nums text-emerald-700 dark:text-emerald-400">+${escapeHtml(formatRupiah(p.amount))}</div>
+                    <div class="text-xs text-[#5C6B63] dark:text-[#96A89E] mt-0.5">
+                      ${escapeHtml(t('method_' + (p.method || 'cash')))} • ${escapeHtml(formatDate(p.paidAt))}
+                      ${p.note ? ` — ${escapeHtml(p.note)}` : ''}
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button data-action="open-edit-payment" data-order-id="${escapeHtml(o.id)}" data-payment-id="${escapeHtml(p.id)}" class="p-1.5 rounded-lg text-[#5C6B63] hover:text-brand-600 hover:bg-brand-50 dark:hover:bg-darkelevated transition">${Icons.edit}</button>
+                    <button data-action="confirm-delete-payment" data-order-id="${escapeHtml(o.id)}" data-payment-id="${escapeHtml(p.id)}" data-amount="${escapeHtml(formatRupiah(p.amount))}" class="p-1.5 rounded-lg text-[#5C6B63] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition">${Icons.trash}</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     10E. CUSTOMERS LIST & DETAIL VIEW
+     ========================================================================= */
+  function renderCustomersList() {
+    const q = state.customerSearch.trim().toLowerCase();
+    const showArchived = state.customerFilter === 'archived';
+    const filtered = state.customers.filter(c => {
+      if (!!c.archived !== showArchived) return false;
+      if (!q) return true;
+      return (c.name || '').toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q);
+    });
+
+    return `
+      <div class="space-y-4 animate-enter">
+        <div class="flex items-center justify-between gap-3">
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">${escapeHtml(t('customersTitle'))}</h1>
+          <button data-action="open-add-customer" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition">
+            ${Icons.plus}<span>${escapeHtml(t('addCustomer'))}</span>
+          </button>
+        </div>
+
+        <div class="relative">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#7A8A82]">${Icons.search}</span>
+          <input id="customer-search-input" type="search" value="${escapeHtml(state.customerSearch)}" placeholder="${escapeHtml(t('searchCustomersPlaceholder'))}" class="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-600 shadow-soft" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button data-cust-filter="active" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${!showArchived ? 'bg-[#0F1D16] dark:bg-brand-600 text-white border-transparent' : 'bg-white dark:bg-darkcard border-[#E4E9E6] dark:border-darkborder'}">${escapeHtml(t('activeCustomers'))}</button>
+          <button data-cust-filter="archived" class="px-3.5 py-1.5 rounded-full text-xs font-semibold border transition ${showArchived ? 'bg-[#0F1D16] dark:bg-brand-600 text-white border-transparent' : 'bg-white dark:bg-darkcard border-[#E4E9E6] dark:border-darkborder'}">${escapeHtml(t('archivedCustomers'))}</button>
+        </div>
+
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder shadow-soft overflow-hidden">
+          ${filtered.length === 0 ? `
+            <div class="px-6 py-12 text-center">
+              <div class="font-semibold text-sm mb-1">${escapeHtml(showArchived ? t('noArchivedCustomers') : (state.customers.length === 0 ? t('noCustomersYet') : t('noMatchingCustomers')))}</div>
+              ${!showArchived && state.customers.length === 0 ? `<p class="text-xs text-[#5C6B63] dark:text-[#96A89E] max-w-xs mx-auto mb-4">${escapeHtml(t('noCustomersDesc'))}</p><button data-action="open-add-customer" class="inline-flex items-center gap-1.5 bg-brand-600 text-white text-xs font-semibold px-4 py-2 rounded-xl">${Icons.plus}<span>${escapeHtml(t('addCustomer'))}</span></button>` : ''}
+            </div>
+          ` : `
+            <div class="divide-y divide-[#EEF2F0] dark:divide-darkborder">
+              ${filtered.map(c => {
+                const cOrders = state.orders.filter(o => o.customerId === c.id && o.status !== 'cancelled');
+                const bal = cOrders.reduce((s, o) => s + Math.max(0, (Number(o.totalAmount) || 0) - (Number(o.amountPaid) || 0)), 0);
+                return `
+                  <button data-open-customer="${escapeHtml(c.id)}" class="w-full text-left px-4 py-3.5 hover:bg-[#F8FAF9] dark:hover:bg-darkelevated/70 transition flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <div class="w-10 h-10 rounded-full bg-brand-50 dark:bg-darkelevated text-brand-700 dark:text-brand-200 font-bold text-sm flex items-center justify-center shrink-0">${escapeHtml((c.name || '?').charAt(0).toUpperCase())}</div>
+                      <div class="min-w-0">
+                        <div class="font-semibold text-sm truncate">${escapeHtml(c.name)}</div>
+                        <div class="text-xs text-[#5C6B63] dark:text-[#96A89E] truncate">${escapeHtml(c.phone || '—')} • ${escapeHtml(t('orderCount', { n: cOrders.length }))}</div>
+                      </div>
+                    </div>
+                    ${bal > 0 ? `<div class="text-xs font-semibold text-accent-600 dark:text-orange-400 tabular-nums shrink-0">${escapeHtml(formatRupiah(bal))}</div>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderCustomerDetail() {
+    const c = state.customers.find(x => x.id === state.selectedCustomerId);
+    if (!c) { state.selectedCustomerId = null; return renderCustomersList(); }
+    const history = state.orders.filter(o => o.customerId === c.id);
+    const activeHistory = history.filter(o => o.status !== 'cancelled');
+    const totalSpent = activeHistory.reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+    const remaining = activeHistory.reduce((s, o) => s + Math.max(0, (Number(o.totalAmount) || 0) - (Number(o.amountPaid) || 0)), 0);
+
+    return `
+      <div class="space-y-4 animate-enter">
+        <div class="flex items-center justify-between gap-2">
+          <button data-action="close-customer-detail" class="inline-flex items-center gap-1.5 text-sm font-semibold text-[#36453E] dark:text-[#C8D6CE] hover:text-brand-600 transition">
+            ${Icons.back}<span>${escapeHtml(t('back'))}</span>
+          </button>
+          <div class="flex items-center gap-2">
+            <button data-action="open-edit-customer" data-id="${escapeHtml(c.id)}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder text-xs font-semibold hover:border-brand-500 transition">
+              ${Icons.edit}<span>${escapeHtml(t('edit'))}</span>
+            </button>
+            <button data-action="toggle-archive-customer" data-id="${escapeHtml(c.id)}" data-archived="${c.archived ? 'false' : 'true'}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-darkcard border border-[#E4E9E6] dark:border-darkborder text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition">
+              ${Icons.archive}<span>${escapeHtml(c.archived ? t('restoreCustomer') : t('archiveCustomer'))}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft">
+          <div class="flex items-center justify-between gap-3 flex-wrap">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-brand-600 text-white font-bold text-lg flex items-center justify-center shrink-0">${escapeHtml((c.name || '?').charAt(0).toUpperCase())}</div>
+              <div>
+                <h1 class="text-lg font-bold">${escapeHtml(c.name)}</h1>
+                <p class="text-xs text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(c.phone || '—')}</p>
+                ${(() => {
+                  if (history.length === 0) return '';
+                  const latestTs = Math.max(...history.map(o => {
+                    const d = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate() : new Date(o.createdAt || 0);
+                    return isNaN(d.getTime()) ? 0 : d.getTime();
+                  }));
+                  if (!latestTs) return '';
+                  const diffDays = Math.floor((Date.now() - latestTs) / 86400000);
+                  const ago = diffDays <= 0 ? t('today') : t('daysAgo', { n: diffDays });
+                  return `<p class="text-[11px] font-medium text-brand-600 dark:text-brand-200 mt-0.5">${escapeHtml(t('lastOrderLabel'))}: ${escapeHtml(ago)}</p>`;
+                })()}
+              </div>
+            </div>
+            ${c.phone ? `
+              <button data-wa-phone="${escapeHtml(c.phone)}" data-wa-msg="${escapeHtml(t('waFollowUpMsg', { name: c.name, biz: state.business ? state.business.name : t('appName') }))}" class="inline-flex items-center gap-1.5 bg-[#25D366] hover:bg-[#1FB858] text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition">
+                ${Icons.whatsapp}<span>${escapeHtml(t('followUpCustomerWA'))}</span>
+              </button>
+            ` : ''}
+          </div>
+          <div class="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-[#EEF2F0] dark:border-darkborder">
+            <div>
+              <div class="text-[11px] text-[#7A8A82]">${escapeHtml(t('totalOrdersLabel'))}</div>
+              <div class="font-bold text-base tabular-nums">${history.length}</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-[#7A8A82]">${escapeHtml(t('totalSpentLabel'))}</div>
+              <div class="font-bold text-base tabular-nums">${escapeHtml(formatRupiah(totalSpent))}</div>
+            </div>
+            <div>
+              <div class="text-[11px] text-[#7A8A82]">${escapeHtml(t('remainingBalance'))}</div>
+              <div class="font-bold text-base tabular-nums ${remaining > 0 ? 'text-accent-600 dark:text-orange-400' : ''}">${escapeHtml(formatRupiah(remaining))}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder shadow-soft overflow-hidden">
+          <div class="px-4 py-3.5 border-b border-[#E4E9E6] dark:border-darkborder">
+            <h2 class="font-bold text-sm">${escapeHtml(t('customerOrderHistory'))}</h2>
+          </div>
+          ${history.length === 0 ? `
+            <div class="px-6 py-10 text-center text-xs text-[#7A8A82]">${escapeHtml(t('noCustomerOrders'))}</div>
+          ` : `
+            <div class="divide-y divide-[#EEF2F0] dark:divide-darkborder">
+              ${history.map(o => renderOrderRow(o)).join('')}
+            </div>
+          `}
+        </div>
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     10F. SETTINGS VIEW (Business Profile, Theme, Language, Account, Firebase)
+     ========================================================================= */
+  function renderSettings() {
+    return `
+      <div class="space-y-4 max-w-2xl animate-enter">
+        <h1 class="text-xl md:text-2xl font-bold tracking-tight">${escapeHtml(t('settingsTitle'))}</h1>
+
+        <!-- Business Profile -->
+        <section class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft">
+          <h2 class="font-bold text-sm mb-3">${escapeHtml(t('businessProfile'))}</h2>
+          <form id="business-profile-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('businessName'))}</label>
+              <input type="text" name="name" required value="${escapeHtml(state.business ? state.business.name : '')}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('whatsappNumber'))}</label>
+              <input type="tel" name="phone" value="${escapeHtml(state.business ? state.business.phone : '')}" placeholder="${escapeHtml(t('whatsappPlaceholder'))}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">${escapeHtml(t('saveProfile'))}</button>
+          </form>
+        </section>
+
+        <!-- Appearance (Light / Dark / System) -->
+        <section class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft">
+          <h2 class="font-bold text-sm mb-3">${escapeHtml(t('appearance'))}</h2>
+          <div class="grid grid-cols-3 gap-2.5">
+            ${[
+              { id: 'light', icon: Icons.sun, label: t('themeLight') },
+              { id: 'dark', icon: Icons.moon, label: t('themeDark') },
+              { id: 'system', icon: Icons.monitor, label: t('themeSystem') },
+            ].map(item => `
+              <button data-set-theme="${item.id}" class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition ${
+                state.theme === item.id
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                  : 'bg-[#F8FAF9] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500'
+              }">
+                ${item.icon}<span>${escapeHtml(item.label)}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Language (Bahasa Indonesia / English) -->
+        <section class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft">
+          <h2 class="font-bold text-sm mb-3">${escapeHtml(t('language'))}</h2>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${[
+              { id: 'id', label: t('langId') },
+              { id: 'en', label: t('langEn') },
+            ].map(item => `
+              <button data-set-lang="${item.id}" class="py-2.5 px-3 rounded-xl border text-xs font-semibold transition ${
+                state.language === item.id
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-sm'
+                  : 'bg-[#F8FAF9] dark:bg-darkelevated text-[#36453E] dark:text-[#C8D6CE] border-[#E4E9E6] dark:border-darkborder hover:border-brand-500'
+              }">
+                ${escapeHtml(item.label)}
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Account Management -->
+        <section class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-soft space-y-3">
+          <h2 class="font-bold text-sm">${escapeHtml(t('accountSection'))}</h2>
+          <form id="account-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('displayName'))}</label>
+              <input type="text" name="displayName" required value="${escapeHtml(state.user.displayName)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated">
+                <div class="text-[#7A8A82]">${escapeHtml(t('email'))}</div>
+                <div class="font-semibold truncate mt-0.5">${escapeHtml(state.user.email)}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated">
+                <div class="text-[#7A8A82]">${escapeHtml(t('providerLabel'))}</div>
+                <div class="font-semibold mt-0.5">${escapeHtml(state.user.provider === 'google.com' ? 'Google Sign-In' : 'Email & Password')}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">${escapeHtml(t('saveAccount'))}</button>
+              <button type="button" data-action="confirm-logout" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 text-xs font-semibold transition">
+                ${Icons.logout}<span>${escapeHtml(t('logout'))}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+
+      </div>
+    `;
+  }
+
+  /* =========================================================================
+     11. IN-PAGE MODALS (Create/Edit Order, Customer, Payment, Confirm)
+     ========================================================================= */
+  function openModal(html) {
+    const portal = document.getElementById('modal-root');
+    if (!portal) return;
+    portal.innerHTML = `
+      <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-[2px] animate-enter" data-modal-backdrop="1">
+        <div class="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-white dark:bg-darkcard rounded-t-2xl sm:rounded-2xl border border-[#E4E9E6] dark:border-darkborder shadow-2xl">
+          ${html}
+        </div>
+      </div>
+    `;
+  }
+
+  function closeModal() {
+    const portal = document.getElementById('modal-root');
+    if (portal) portal.innerHTML = '';
+  }
+
+  function openOrderModal(orderId = null) {
+    const editing = orderId ? state.orders.find(o => o.id === orderId) : null;
+    const activeCustomers = state.customers.filter(c => !c.archived || (editing && editing.customerId === c.id));
+    let isNewCustomer = !editing && activeCustomers.length === 0;
+    let showExtra = !!editing;
+    const defaultOrderNo = editing ? editing.orderNumber : generateNextOrderNumber();
+
+    const renderForm = () => {
+      openModal(`
+        <div class="px-5 py-4 border-b border-[#E4E9E6] dark:border-darkborder flex items-center justify-between sticky top-0 bg-white dark:bg-darkcard z-10">
+          <h3 class="font-bold text-base">${escapeHtml(editing ? t('editOrder') : t('navNewOrder'))}</h3>
+          <button type="button" data-close-modal="1" class="p-1.5 rounded-lg hover:bg-[#F4F6F5] dark:hover:bg-darkelevated">${Icons.close}</button>
+        </div>
+        <form id="order-modal-form" class="p-5 space-y-3.5">
+          <!-- Primary 3 Fast-Input Fields (< 10 seconds) -->
+          <div class="p-3.5 rounded-xl bg-[#F4F6F5] dark:bg-darkelevated/70 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold">${escapeHtml(t('customer'))}</label>
+              ${activeCustomers.length > 0 ? `<button type="button" id="toggle-inline-customer" class="text-xs font-semibold text-brand-600 dark:text-brand-200 hover:underline">${escapeHtml(isNewCustomer ? t('useExistingCustomer') : t('addNewCustomerInline'))}</button>` : ''}
+            </div>
+            ${isNewCustomer ? `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input type="text" name="newCustomerName" required placeholder="${escapeHtml(t('customerName'))}" class="w-full px-3 py-2 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-white dark:bg-darkcard focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                <input type="tel" name="newCustomerPhone" placeholder="${escapeHtml(t('whatsappPlaceholder'))}" class="w-full px-3 py-2 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-white dark:bg-darkcard focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+              </div>
+            ` : `
+              <select name="customerId" required class="w-full px-3 py-2 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-white dark:bg-darkcard focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                <option value="">${escapeHtml(t('selectCustomer'))}</option>
+                ${activeCustomers.map(c => `<option value="${escapeHtml(c.id)}" ${editing && editing.customerId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}${c.phone ? ' — ' + escapeHtml(c.phone) : ''}</option>`).join('')}
+              </select>
+            `}
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('jobTitle'))}</label>
+            <input type="text" name="title" required value="${escapeHtml(editing ? editing.title : '')}" placeholder="${escapeHtml(t('jobTitlePlaceholder'))}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('totalAmount'))}</label>
+            <input type="number" name="totalAmount" min="0" step="1" required value="${escapeHtml(editing ? editing.totalAmount : '')}" placeholder="0" class="w-full px-3.5 py-2.5 text-sm font-semibold tabular-nums rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+
+          <!-- Collapsible Optional Details -->
+          <div class="pt-1">
+            <button type="button" id="toggle-extra-order-fields" class="text-xs font-semibold text-brand-600 dark:text-brand-200 hover:underline flex items-center gap-1">
+              <span>${escapeHtml(showExtra ? '− ' + t('hideDetails') : '+ ' + t('moreDetailsOptional'))}</span>
+            </button>
+          </div>
+
+          <div id="extra-order-fields" class="${showExtra ? 'space-y-3' : 'hidden'}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">${escapeHtml(t('orderNumber'))}</label>
+                <input type="text" name="orderNumber" required value="${escapeHtml(defaultOrderNo)}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">${escapeHtml(t('status'))}</label>
+                <select name="status" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+                  ${['new', 'in_progress', 'completed', 'cancelled'].map(st => `<option value="${st}" ${((editing ? editing.status : 'new') === st) ? 'selected' : ''}>${escapeHtml(t('status_' + st))}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('dueDate'))} <span class="font-normal text-[#7A8A82]">(${escapeHtml(t('optional'))})</span></label>
+              <input type="date" name="dueDate" value="${escapeHtml(editing && editing.dueDate ? toInputDate(editing.dueDate) : '')}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">${escapeHtml(t('description'))} <span class="font-normal text-[#7A8A82]">(${escapeHtml(t('optional'))})</span></label>
+              <textarea name="description" rows="2" placeholder="${escapeHtml(t('descriptionPlaceholder'))}" class="w-full px-3.5 py-2 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40">${escapeHtml(editing ? (editing.description || '') : '')}</textarea>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-2">
+            <button type="button" data-close-modal="1" class="px-4 py-2.5 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-xs font-semibold">${escapeHtml(t('cancel'))}</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">${escapeHtml(t('saveOrder'))}</button>
+          </div>
+        </form>
+      `);
+
+      const toggleBtn = document.getElementById('toggle-inline-customer');
+      if (toggleBtn) toggleBtn.addEventListener('click', () => { isNewCustomer = !isNewCustomer; renderForm(); });
+      const extraBtn = document.getElementById('toggle-extra-order-fields');
+      const extraBox = document.getElementById('extra-order-fields');
+      if (extraBtn && extraBox) extraBtn.addEventListener('click', () => {
+        showExtra = !showExtra;
+        extraBox.className = showExtra ? 'space-y-3' : 'hidden';
+        extraBtn.innerHTML = `<span>${escapeHtml(showExtra ? '− ' + t('hideDetails') : '+ ' + t('moreDetailsOptional'))}</span>`;
+      });
+      document.getElementById('order-modal-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        saveOrder({
+          id: editing ? editing.id : null,
+          orderNumber: fd.get('orderNumber') || defaultOrderNo,
+          status: fd.get('status') || 'new',
+          isNewCustomer,
+          customerId: fd.get('customerId'),
+          newCustomerName: fd.get('newCustomerName'),
+          newCustomerPhone: fd.get('newCustomerPhone'),
+          title: fd.get('title'),
+          description: fd.get('description') || '',
+          totalAmount: fd.get('totalAmount'),
+          dueDate: fd.get('dueDate') || '',
+        });
+      });
+    };
+    renderForm();
+  }
+
+  function openCustomerModal(customerId = null) {
+    const editing = customerId ? state.customers.find(c => c.id === customerId) : null;
+    openModal(`
+      <div class="px-5 py-4 border-b border-[#E4E9E6] dark:border-darkborder flex items-center justify-between">
+        <h3 class="font-bold text-base">${escapeHtml(editing ? t('editCustomer') : t('addCustomer'))}</h3>
+        <button type="button" data-close-modal="1" class="p-1.5 rounded-lg hover:bg-[#F4F6F5] dark:hover:bg-darkelevated">${Icons.close}</button>
+      </div>
+      <form id="customer-modal-form" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold mb-1">${escapeHtml(t('customerName'))}</label>
+          <input type="text" name="name" required value="${escapeHtml(editing ? editing.name : '')}" placeholder="Budi Santoso" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">${escapeHtml(t('whatsappNumber'))}</label>
+          <input type="tel" name="phone" value="${escapeHtml(editing ? editing.phone : '')}" placeholder="${escapeHtml(t('whatsappPlaceholder'))}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="1" class="px-4 py-2.5 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-xs font-semibold">${escapeHtml(t('cancel'))}</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">${escapeHtml(t('save'))}</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('customer-modal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await saveCustomer({ id: editing ? editing.id : null, name: fd.get('name'), phone: fd.get('phone') });
+      closeModal();
+    });
+  }
+
+  function openPaymentModal(orderId, paymentId = null) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    const list = state.orderPayments[orderId] || [];
+    const editing = paymentId ? list.find(p => p.id === paymentId) : null;
+    const otherPaid = list.reduce((s, p) => s + (p.id === paymentId ? 0 : (Number(p.amount) || 0)), 0);
+    const maxRemaining = Math.max(0, (Number(order.totalAmount) || 0) - otherPaid);
+
+    openModal(`
+      <div class="px-5 py-4 border-b border-[#E4E9E6] dark:border-darkborder flex items-center justify-between">
+        <h3 class="font-bold text-base">${escapeHtml(editing ? t('editPayment') : t('addPayment'))}</h3>
+        <button type="button" data-close-modal="1" class="p-1.5 rounded-lg hover:bg-[#F4F6F5] dark:hover:bg-darkelevated">${Icons.close}</button>
+      </div>
+      <form id="payment-modal-form" class="p-5 space-y-3.5">
+        <div class="p-3 rounded-xl bg-[#F4F6F5] dark:bg-darkelevated text-xs flex items-center justify-between">
+          <span class="text-[#5C6B63] dark:text-[#96A89E]">${escapeHtml(t('remainingBalance'))}</span>
+          <span class="font-bold tabular-nums">${escapeHtml(formatRupiah(maxRemaining))}</span>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-semibold">${escapeHtml(t('paymentAmount'))}</label>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-quick-amt="${Math.round(maxRemaining / 2)}" class="px-2 py-0.5 rounded-md bg-brand-50 dark:bg-darkelevated text-[11px] font-semibold text-brand-700 dark:text-brand-200">${escapeHtml(t('payQuickHalf'))}</button>
+              <button type="button" data-quick-amt="${maxRemaining}" class="px-2 py-0.5 rounded-md bg-brand-50 dark:bg-darkelevated text-[11px] font-semibold text-brand-700 dark:text-brand-200">${escapeHtml(t('payQuickFull'))}</button>
+            </div>
+          </div>
+          <input id="pay-amount-input" type="number" name="amount" min="1" max="${maxRemaining}" step="1" required value="${escapeHtml(editing ? editing.amount : '')}" placeholder="0" class="w-full px-3.5 py-2.5 text-sm tabular-nums rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('paymentMethod'))}</label>
+            <select name="method" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              ${['cash', 'bank_transfer', 'e_wallet', 'other'].map(m => `<option value="${m}" ${((editing ? editing.method : 'bank_transfer') === m) ? 'selected' : ''}>${escapeHtml(t('method_' + m))}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">${escapeHtml(t('paymentDate'))}</label>
+            <input type="date" name="paidAt" required value="${escapeHtml(editing && editing.paidAt ? toInputDate(editing.paidAt) : toInputDate(new Date()))}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">${escapeHtml(t('paymentNote'))} <span class="font-normal text-[#7A8A82]">(${escapeHtml(t('optional'))})</span></label>
+          <input type="text" name="note" value="${escapeHtml(editing ? (editing.note || '') : '')}" placeholder="${escapeHtml(t('paymentNotePlaceholder'))}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="1" class="px-4 py-2.5 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-xs font-semibold">${escapeHtml(t('cancel'))}</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-accent-600 hover:bg-accent-700 text-white text-xs font-semibold">${escapeHtml(t('savePayment'))}</button>
+        </div>
+      </form>
+    `);
+    document.querySelectorAll('[data-quick-amt]').forEach(btn => {
+      btn.addEventListener('click', () => { document.getElementById('pay-amount-input').value = btn.dataset.quickAmt; });
+    });
+    document.getElementById('payment-modal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      savePayment(orderId, { paymentId, amount: fd.get('amount'), method: fd.get('method'), note: fd.get('note'), paidAt: fd.get('paidAt') });
+    });
+  }
+
+  function openBusinessOnboardingModal() {
+    openModal(`
+      <div class="px-5 py-4 border-b border-[#E4E9E6] dark:border-darkborder">
+        <h3 class="font-bold text-base">${escapeHtml(t('onboardingTitle'))}</h3>
+        <p class="text-xs text-[#5C6B63] dark:text-[#96A89E] mt-0.5">${escapeHtml(t('onboardingSubtitle'))}</p>
+      </div>
+      <form id="onboarding-form" class="p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold mb-1">${escapeHtml(t('businessName'))}</label>
+          <input type="text" name="businessName" required value="${escapeHtml(state.business ? state.business.name : '')}" placeholder="Maju Jaya Servis" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">${escapeHtml(t('whatsappNumber'))}</label>
+          <input type="tel" name="phone" value="${escapeHtml(state.business ? state.business.phone : '')}" placeholder="${escapeHtml(t('whatsappPlaceholder'))}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">${escapeHtml(t('onboardingStart'))}</button>
+      </form>
+    `);
+    document.getElementById('onboarding-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await saveBusinessProfile(fd.get('businessName'), fd.get('phone'));
+      updateLocalUserRecord({ onboarded: true });
+      state.needsOnboarding = false;
+      closeModal();
+    });
+  }
+
+  function buildReceiptCanvas(order) {
+    const payments = state.orderPayments[order.id] || [];
+    const total = Number(order.totalAmount) || 0;
+    const paid = Number(order.amountPaid) || 0;
+    const remaining = Math.max(0, total - paid);
+    const payStatus = getPaymentStatus(order);
+    const bizName = (state.business && state.business.name) || 'DigiWork OrderFlow';
+    const bizPhone = (state.business && state.business.phone) || '';
+
+    const W = 720;
+    const rowH = 38;
+    const baseH = 600 + (payments.length > 0 ? payments.length * rowH + 54 : 30);
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = baseH;
+    const ctx = canvas.getContext('2d');
+
+    // Background
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, baseH);
+
+    // Emerald Header Band
+    ctx.fillStyle = '#0E6F3F';
+    ctx.fillRect(0, 0, W, 138);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 30px Inter, Arial, sans-serif';
+    ctx.fillText(bizName, 44, 62);
+    ctx.font = '500 18px Inter, Arial, sans-serif';
+    ctx.fillStyle = '#D5F2E1';
+    ctx.fillText(bizPhone ? `WA: ${bizPhone}` : t('appName'), 44, 96);
+
+    // Status Pill Top Right
+    const statusText = t('pay_' + payStatus).toUpperCase();
+    ctx.fillStyle = payStatus === 'paid' ? '#16A34A' : payStatus === 'partial' ? '#F59E0B' : '#EA580C';
+    ctx.beginPath();
+    ctx.roundRect(W - 210, 44, 166, 44, 22);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 16px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(statusText, W - 127, 72);
+    ctx.textAlign = 'left';
+
+    let y = 186;
+    ctx.fillStyle = '#5C6B63';
+    ctx.font = '600 16px Inter, Arial, sans-serif';
+    ctx.fillText(`${t('orderNumber')}: ${order.orderNumber}`, 44, y);
+    ctx.textAlign = 'right';
+    ctx.fillText(formatDate(order.createdAt), W - 44, y);
+    ctx.textAlign = 'left';
+
+    y += 38;
+    ctx.fillStyle = '#0F1D16';
+    ctx.font = 'bold 26px Inter, Arial, sans-serif';
+    ctx.fillText(order.title.slice(0, 42), 44, y);
+
+    y += 34;
+    ctx.fillStyle = '#4A5951';
+    ctx.font = '500 19px Inter, Arial, sans-serif';
+    ctx.fillText(`${t('customer')}: ${order.customerName}${order.customerPhone ? ' (' + order.customerPhone + ')' : ''}`, 44, y);
+
+    // Divider
+    y += 32;
+    ctx.strokeStyle = '#E4E9E6';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(44, y); ctx.lineTo(W - 44, y); ctx.stroke();
+
+    // Financial Summary Boxes
+    y += 42;
+    const drawRow = (label, value, color = '#0F1D16', bold = false) => {
+      ctx.fillStyle = '#5C6B63';
+      ctx.font = `${bold ? 'bold' : '500'} 20px Inter, Arial, sans-serif`;
+      ctx.fillText(label, 44, y);
+      ctx.fillStyle = color;
+      ctx.font = `${bold ? 'bold' : '600'} 22px Inter, Arial, sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.fillText(value, W - 44, y);
+      ctx.textAlign = 'left';
+      y += 42;
+    };
+    drawRow(t('totalJobValue'), formatRupiah(total), '#0F1D16', false);
+    drawRow(t('paidAmount'), formatRupiah(paid), '#0E6F3F', false);
+    drawRow(t('remainingBalance'), formatRupiah(remaining), remaining > 0 ? '#EA580C' : '#0E6F3F', true);
+
+    // Payments Breakdown
+    if (payments.length > 0) {
+      y += 12;
+      ctx.strokeStyle = '#E4E9E6';
+      ctx.beginPath(); ctx.moveTo(44, y); ctx.lineTo(W - 44, y); ctx.stroke();
+      y += 34;
+      ctx.fillStyle = '#7A8A82';
+      ctx.font = 'bold 16px Inter, Arial, sans-serif';
+      ctx.fillText(t('paymentHistory').toUpperCase(), 44, y);
+      y += 30;
+      payments.forEach(p => {
+        ctx.fillStyle = '#36453E';
+        ctx.font = '500 17px Inter, Arial, sans-serif';
+        ctx.fillText(`${formatDate(p.paidAt)} • ${t('method_' + (p.method || 'cash'))}${p.note ? ' (' + p.note.slice(0, 18) + ')' : ''}`, 44, y);
+        ctx.fillStyle = '#0E6F3F';
+        ctx.textAlign = 'right';
+        ctx.font = 'bold 17px Inter, Arial, sans-serif';
+        ctx.fillText(`+${formatRupiah(p.amount)}`, W - 44, y);
+        ctx.textAlign = 'left';
+        y += rowH;
+      });
+    }
+
+    // Footer
+    ctx.fillStyle = '#F4F6F5';
+    ctx.fillRect(0, baseH - 68, W, 68);
+    ctx.fillStyle = '#7A8A82';
+    ctx.font = '500 15px Inter, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${t('appName')} — ${t('tagline')}`, W / 2, baseH - 28);
+    ctx.textAlign = 'left';
+    return canvas;
+  }
+
+  function openReceiptModal(orderId) {
+    const order = state.orders.find(o => o.id === orderId);
+    if (!order) return;
+    const canvas = buildReceiptCanvas(order);
+    const dataUrl = canvas.toDataURL('image/png');
+    const filename = `Nota-${order.orderNumber.replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+
+    openModal(`
+      <div class="px-5 py-4 border-b border-[#E4E9E6] dark:border-darkborder flex items-center justify-between">
+        <h3 class="font-bold text-base">${escapeHtml(t('receiptModalTitle'))}</h3>
+        <button type="button" data-close-modal="1" class="p-1.5 rounded-lg hover:bg-[#F4F6F5] dark:hover:bg-darkelevated">${Icons.close}</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="receipt-print-area" class="rounded-xl overflow-hidden border border-[#E4E9E6] dark:border-darkborder bg-white shadow-soft">
+          <img src="${dataUrl}" alt="${escapeHtml(order.orderNumber)}" class="w-full h-auto block" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" id="receipt-share-btn" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-[#25D366] hover:bg-[#1FB858] text-white text-xs font-semibold transition">
+            ${Icons.share}<span>${escapeHtml(t('receiptShareBtn'))}</span>
+          </button>
+          <a href="${dataUrl}" download="${escapeHtml(filename)}" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+            ${Icons.download}<span>${escapeHtml(t('receiptDownloadPng'))}</span>
+          </a>
+          <button type="button" id="receipt-print-btn" class="flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-xs font-semibold hover:bg-[#F4F6F5] dark:hover:bg-darkelevated transition">
+            ${Icons.printer}<span>${escapeHtml(t('receiptPrintPdf'))}</span>
+          </button>
+        </div>
+      </div>
+    `);
+
+    document.getElementById('receipt-print-btn').addEventListener('click', () => window.print());
+    document.getElementById('receipt-share-btn').addEventListener('click', async () => {
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], filename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename, text: `${order.title} (${order.orderNumber})` });
+          return;
+        }
+      } catch (e) {}
+      // Fallback: trigger PNG download and open WA chat
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = filename;
+      a.click();
+      showToast(t('receiptGenerated'));
+      if (order.customerPhone) {
+        const rem = Math.max(0, (Number(order.totalAmount) || 0) - (Number(order.amountPaid) || 0));
+        openWhatsApp(order.customerPhone, rem > 0
+          ? t('waMsgReminder', { name: order.customerName, title: order.title, orderNumber: order.orderNumber, remaining: formatRupiah(rem) })
+          : t('waMsgCompleted', { name: order.customerName, title: order.title, orderNumber: order.orderNumber }));
+      }
+    });
+  }
+
+  function openConfirmModal(title, body, onConfirm, isDanger = true) {
+    openModal(`
+      <div class="p-6">
+        <h3 class="font-bold text-base mb-1.5">${escapeHtml(title)}</h3>
+        <p class="text-sm text-[#5C6B63] dark:text-[#96A89E] mb-5">${escapeHtml(body)}</p>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="1" class="px-4 py-2 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-xs font-semibold">${escapeHtml(t('cancel'))}</button>
+          <button type="button" id="confirm-modal-ok" class="px-4 py-2 rounded-xl text-white text-xs font-semibold ${isDanger ? 'bg-red-600 hover:bg-red-700' : 'bg-brand-600 hover:bg-brand-700'}">${escapeHtml(t('confirm'))}</button>
+        </div>
+      </div>
+    `);
+    document.getElementById('confirm-modal-ok').addEventListener('click', () => onConfirm());
+  }
+
+  /* =========================================================================
+     12. EVENT BINDING
+     ========================================================================= */
+  document.getElementById('modal-root').addEventListener('click', (e) => {
+    if (e.target.dataset.modalBackdrop || e.target.closest('[data-close-modal]')) {
+      closeModal();
+    }
+  });
+
+  function bindGlobalQuickToggles() {
+    document.querySelectorAll('[data-action="cycle-theme"]').forEach(btn => {
+      btn.onclick = () => {
+        const next = state.theme === 'system' ? 'light' : state.theme === 'light' ? 'dark' : 'system';
+        setThemePref(next);
+      };
+    });
+    document.querySelectorAll('[data-action="toggle-lang"]').forEach(btn => {
+      btn.onclick = () => setLangPref(state.language === 'id' ? 'en' : 'id');
+    });
+  }
+
+  function bindAuthEvents() {
+    bindGlobalQuickToggles();
+    document.querySelectorAll('[data-auth-view]').forEach(btn => {
+      btn.onclick = () => { state.authView = btn.dataset.authView; state.resetTargetEmail = null; render(); };
+    });
+    const loginForm = document.getElementById('login-form');
+    if (loginForm) loginForm.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(loginForm);
+      handleLogin(fd.get('email'), fd.get('password'));
+    };
+    const regForm = document.getElementById('register-form');
+    if (regForm) regForm.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(regForm);
+      handleRegister({
+        displayName: fd.get('displayName'),
+        businessName: fd.get('businessName'),
+        phone: fd.get('phone'),
+        email: fd.get('email'),
+        password: fd.get('password'),
+        confirmPassword: fd.get('confirmPassword'),
+      });
+    };
+    const resetForm = document.getElementById('reset-form');
+    if (resetForm) resetForm.onsubmit = (e) => {
+      e.preventDefault();
+      handleResetPassword(new FormData(resetForm).get('email'));
+    };
+    const resetLocalForm = document.getElementById('reset-local-form');
+    if (resetLocalForm) resetLocalForm.onsubmit = (e) => {
+      e.preventDefault();
+      handleLocalSetNewPassword(new FormData(resetLocalForm).get('newPassword'));
+    };
+    const gBtn = document.querySelector('[data-action="google-signin"]');
+    if (gBtn) gBtn.onclick = handleGoogleSignIn;
+    const demoBtn = document.querySelector('[data-action="try-demo"]');
+    if (demoBtn) demoBtn.onclick = handleDemoAccount;
+  }
+
+  function bindMainEvents() {
+    bindGlobalQuickToggles();
+
+    // Navigation
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.onclick = () => {
+        state.activeTab = btn.dataset.nav;
+        state.selectedOrderId = null;
+        state.selectedCustomerId = null;
+        render();
+        window.scrollTo(0, 0);
+      };
+    });
+
+    // Dashboard filter jump
+    document.querySelectorAll('[data-jump-filter]').forEach(btn => {
+      btn.onclick = () => {
+        state.activeTab = 'orders';
+        state.selectedOrderId = null;
+        state.orderFilter = btn.dataset.jumpFilter;
+        render();
+      };
+    });
+
+    // One-tap exit demo -> Register screen
+    const demoReg = document.querySelector('[data-action="demo-to-register"]');
+    if (demoReg) demoReg.onclick = async () => {
+      await handleLogout();
+      state.authView = 'register';
+      render();
+    };
+
+    // Open Digital Receipt Modal
+    document.querySelectorAll('[data-action="open-receipt"]').forEach(btn => {
+      btn.onclick = () => openReceiptModal(btn.dataset.orderId);
+    });
+
+    // Prompt onboarding after first live Google Sign-In
+    if (state.needsOnboarding && state.user) {
+      state.needsOnboarding = false;
+      setTimeout(() => openBusinessOnboardingModal(), 120);
+    }
+
+    // Open New Order
+    document.querySelectorAll('[data-action="open-new-order"]').forEach(btn => {
+      btn.onclick = () => openOrderModal(null);
+    });
+
+    // Open Order Detail
+    document.querySelectorAll('[data-open-order]').forEach(btn => {
+      btn.onclick = () => {
+        const oid = btn.dataset.openOrder;
+        state.activeTab = 'orders';
+        state.selectedOrderId = oid;
+        if (state.mode === 'firebase') loadPaymentsForOrder(oid);
+        render();
+        window.scrollTo(0, 0);
+      };
+    });
+
+    const closeOrd = document.querySelector('[data-action="close-order-detail"]');
+    if (closeOrd) closeOrd.onclick = () => { state.selectedOrderId = null; render(); };
+
+    // Order Filters & Search
+    document.querySelectorAll('[data-order-filter]').forEach(btn => {
+      btn.onclick = () => { state.orderFilter = btn.dataset.orderFilter; render(); };
+    });
+    const ordSearch = document.getElementById('order-search-input');
+    if (ordSearch) {
+      ordSearch.oninput = (e) => {
+        const val = e.target.value;
+        const pos = e.target.selectionStart;
+        state.orderSearch = val;
+        render();
+        const el = document.getElementById('order-search-input');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      };
+    }
+
+    // Order Detail Actions
+    document.querySelectorAll('[data-set-status]').forEach(btn => {
+      btn.onclick = () => updateOrderStatus(btn.dataset.orderId, btn.dataset.setStatus);
+    });
+    const editOrd = document.querySelector('[data-action="open-edit-order"]');
+    if (editOrd) editOrd.onclick = () => openOrderModal(editOrd.dataset.id);
+    const delOrd = document.querySelector('[data-action="confirm-delete-order"]');
+    if (delOrd) delOrd.onclick = () => {
+      const o = state.orders.find(x => x.id === delOrd.dataset.id);
+      if (!o) return;
+      if ((Number(o.amountPaid) || 0) > 0) return showToast(t('orderHasPaymentsError'), 'error');
+      openConfirmModal(t('confirmDeleteOrderTitle'), t('confirmDeleteOrderBody', { number: o.orderNumber }), () => deleteOrder(o.id), true);
+    };
+
+    // Payments
+    const addPay = document.querySelector('[data-action="open-add-payment"]');
+    if (addPay) addPay.onclick = () => openPaymentModal(addPay.dataset.orderId, null);
+    document.querySelectorAll('[data-action="open-edit-payment"]').forEach(btn => {
+      btn.onclick = () => openPaymentModal(btn.dataset.orderId, btn.dataset.paymentId);
+    });
+    document.querySelectorAll('[data-action="confirm-delete-payment"]').forEach(btn => {
+      btn.onclick = () => openConfirmModal(
+        t('confirmDeletePayTitle'),
+        t('confirmDeletePayBody', { amount: btn.dataset.amount }),
+        () => deletePayment(btn.dataset.orderId, btn.dataset.paymentId),
+        true
+      );
+    });
+
+    // WhatsApp Click-to-Chat
+    document.querySelectorAll('[data-wa-phone]').forEach(btn => {
+      btn.onclick = () => openWhatsApp(btn.dataset.waPhone, btn.dataset.waMsg);
+    });
+
+    // Customers
+    document.querySelectorAll('[data-action="open-add-customer"]').forEach(btn => {
+      btn.onclick = () => openCustomerModal(null);
+    });
+    document.querySelectorAll('[data-action="open-edit-customer"]').forEach(btn => {
+      btn.onclick = () => openCustomerModal(btn.dataset.id);
+    });
+    document.querySelectorAll('[data-action="toggle-archive-customer"]').forEach(btn => {
+      btn.onclick = () => toggleArchiveCustomer(btn.dataset.id, btn.dataset.archived === 'true');
+    });
+    document.querySelectorAll('[data-open-customer]').forEach(btn => {
+      btn.onclick = () => {
+        state.activeTab = 'customers';
+        state.selectedOrderId = null;
+        state.selectedCustomerId = btn.dataset.openCustomer;
+        render();
+        window.scrollTo(0, 0);
+      };
+    });
+    const closeCust = document.querySelector('[data-action="close-customer-detail"]');
+    if (closeCust) closeCust.onclick = () => { state.selectedCustomerId = null; render(); };
+    document.querySelectorAll('[data-cust-filter]').forEach(btn => {
+      btn.onclick = () => { state.customerFilter = btn.dataset.custFilter; render(); };
+    });
+    const custSearch = document.getElementById('customer-search-input');
+    if (custSearch) {
+      custSearch.oninput = (e) => {
+        const val = e.target.value;
+        const pos = e.target.selectionStart;
+        state.customerSearch = val;
+        render();
+        const el = document.getElementById('customer-search-input');
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      };
+    }
+
+    // Settings
+    const bizForm = document.getElementById('business-profile-form');
+    if (bizForm) bizForm.onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(bizForm);
+      saveBusinessProfile(fd.get('name'), fd.get('phone'));
+    };
+    const accForm = document.getElementById('account-form');
+    if (accForm) accForm.onsubmit = (e) => {
+      e.preventDefault();
+      saveAccountDisplayName(new FormData(accForm).get('displayName'));
+    };
+    document.querySelectorAll('[data-set-theme]').forEach(btn => {
+      btn.onclick = () => setThemePref(btn.dataset.setTheme);
+    });
+    document.querySelectorAll('[data-set-lang]').forEach(btn => {
+      btn.onclick = () => setLangPref(btn.dataset.setLang);
+    });
+    document.querySelectorAll('[data-action="confirm-logout"]').forEach(btn => {
+      btn.onclick = () => openConfirmModal(t('confirmLogoutTitle'), t('confirmLogoutBody'), () => { closeModal(); handleLogout(); }, true);
+    });
+
+  }
+
+  // Register lightweight PWA Service Worker (for Android installability)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    });
+  }
+
+  initBackend();
+})();
+</script>
+</body>
+</html>
