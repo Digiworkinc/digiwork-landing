@@ -2005,6 +2005,41 @@
           </div>
         </section>
 
+        <!-- Ringkasan Laba Rugi -->
+        ${(() => {
+            state.expenses = state.expenses || Storage.get('of_expenses', []);
+            const totalIncome = activeOrders.reduce((sum, o) => sum + (Number(o.amountPaid) || 0), 0);
+            const totalExpense = state.expenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+            const netProfit = totalIncome - totalExpense;
+            return `
+            <section class="bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-4 shadow-soft space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="font-bold text-sm">Ringkasan Laba Rugi</h2>
+                  <p class="text-[11px] text-[#5C6B63] dark:text-[#96A89E]">Pemasukan diterima dikurangi pengeluaran usaha</p>
+                </div>
+                <button type="button" data-action="open-add-expense" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">
+                  + Catat Pengeluaran
+                </button>
+              </div>
+              <div class="grid grid-cols-3 gap-2.5 pt-1">
+                <div class="p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated">
+                  <div class="text-[11px] text-[#5C6B63] dark:text-[#96A89E]">Pemasukan</div>
+                  <div class="font-bold text-sm text-emerald-600 dark:text-emerald-400 tabular-nums mt-0.5">${escapeHtml(formatRupiah(totalIncome))}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated">
+                  <div class="text-[11px] text-[#5C6B63] dark:text-[#96A89E]">Pengeluaran</div>
+                  <div class="font-bold text-sm text-red-600 dark:text-red-400 tabular-nums mt-0.5">${escapeHtml(formatRupiah(totalExpense))}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated">
+                  <div class="text-[11px] text-[#5C6B63] dark:text-[#96A89E]">Laba Bersih</div>
+                  <div class="font-bold text-sm ${netProfit >= 0 ? 'text-brand-600 dark:text-brand-200' : 'text-red-600 dark:text-red-400'} tabular-nums mt-0.5">${escapeHtml(formatRupiah(netProfit))}</div>
+                </div>
+              </div>
+            </section>
+          `;
+          })()}
+
         <!-- Job Status Counts (2x2 mobile / 4-col desktop, inspired by Ref 1) -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <button data-jump-filter="new" class="text-left bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-3.5 hover:border-blue-400 transition shadow-soft">
@@ -3355,6 +3390,45 @@
         });
 
         const fbForm = document.getElementById('feedback-form');
+        document.querySelectorAll('[data-action="open-add-expense"]').forEach(btn => {
+          btn.onclick = () => {
+            openModal(`
+              <div class="px-5 py-4 border-b border-[#E4E9E6] dark:border-darkborder flex items-center justify-between">
+                <h3 class="font-bold text-base">Catat Pengeluaran</h3>
+                <button type="button" data-close-modal="1" class="p-1.5 rounded-lg hover:bg-[#F4F6F5] dark:hover:bg-darkelevated">${Icons.close}</button>
+              </div>
+              <form id="expense-modal-form" class="p-5 space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Keterangan Pengeluaran</label>
+                  <input type="text" name="title" required placeholder="Contoh: Beli bahan, bensin, listrik" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-1">Nominal (Rp)</label>
+                  <input type="number" name="amount" min="1" step="1" required placeholder="0" class="w-full px-3.5 py-2.5 text-sm font-semibold tabular-nums rounded-xl border border-[#D6DDD9] dark:border-darkborder bg-[#F8FAF9] dark:bg-darkelevated focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                  <button type="button" data-close-modal="1" class="px-4 py-2.5 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-xs font-semibold">Batal</button>
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold transition">Simpan</button>
+                </div>
+              </form>
+            `);
+            const exForm = document.getElementById('expense-modal-form');
+            if (exForm) {
+              exForm.onsubmit = (e) => {
+                e.preventDefault();
+                const fd = new FormData(exForm);
+                const title = String(fd.get('title') || '').trim();
+                const amount = Number(fd.get('amount')) || 0;
+                if (!title || amount <= 0) return;
+                state.expenses = [{ id: genId('exp'), title, amount, createdAt: Date.now() }, ...(state.expenses || [])];
+                Storage.set('of_expenses', state.expenses);
+                closeModal();
+                showToast('Pengeluaran berhasil dicatat.');
+                render();
+              };
+            }
+          };
+        });
         if (fbForm) {
           fbForm.onsubmit = async (e) => {
             e.preventDefault();
