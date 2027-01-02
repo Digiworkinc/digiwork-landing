@@ -3374,11 +3374,19 @@
                   message: msg
                 })
               });
-              if (!res.ok) throw new Error('Gagal');
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok || data.success === 'false') throw new Error('Gagal');
               fbForm.reset();
               showToast('Terima kasih! Feedback Anda berhasil dikirim.');
             } catch (err) {
-              showToast('Gagal mengirim feedback. Periksa koneksi internet Anda.', 'error');
+              const userName = (state.user && state.user.displayName) || 'Pengguna OrderFlow';
+              const userEmail = (state.user && state.user.email) || '-';
+              const bizName = (state.business && state.business.name) || '-';
+              const subject = encodeURIComponent('digiwork overflow feedback');
+              const body = encodeURIComponent(`Nama: ${userName}\nEmail: ${userEmail}\nUsaha: ${bizName}\n\nPesan:\n${msg}`);
+              window.location.href = `mailto:digiwork.inc@gmail.com?subject=${subject}&body=${body}`;
+              fbForm.reset();
+              showToast('Membuka aplikasi email Anda untuk mengirim feedback...');
             } finally {
               if (btn) { btn.disabled = false; btn.textContent = 'Kirim Feedback'; }
             }
