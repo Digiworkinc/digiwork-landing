@@ -3475,6 +3475,74 @@
         });
       }
 
+      // Alur Penawaran Install Aplikasi (Webapp -> Tawari Install / Lanjut ke Web)
+      (function initInstallChoiceFlow() {
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        if (isStandalone || Storage.get('of_install_choice_done', false)) return;
+
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          deferredPrompt = e;
+        });
+
+        function showInstallChoiceModal() {
+          if (document.getElementById('install-choice-modal')) return;
+          const ua = navigator.userAgent || '';
+          const isIOS = /iphone|ipad|ipod/i.test(ua);
+
+          const wrap = document.createElement('div');
+          wrap.id = 'install-choice-modal';
+          wrap.className = 'fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px] animate-enter';
+          wrap.innerHTML = `
+            <div class="w-full max-w-sm bg-white dark:bg-darkcard rounded-2xl border border-[#E4E9E6] dark:border-darkborder p-5 shadow-2xl space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center font-extrabold text-lg shrink-0">OF</div>
+                <div>
+                  <h3 class="font-bold text-base text-[#0F1D16] dark:text-white">Pasang DigiWork OrderFlow?</h3>
+                  <p class="text-xs text-[#5C6B63] dark:text-[#96A89E]">Akses lebih cepat langsung dari layar utama perangkat Anda.</p>
+                </div>
+              </div>
+              <div id="ios-install-hint" class="hidden p-3 rounded-xl bg-[#F8FAF9] dark:bg-darkelevated text-xs text-[#4A5951] dark:text-[#C8D6CE]">
+                Ketuk ikon <strong>Share (□↑)</strong> di bawah browser Safari, lalu pilih <strong>Add to Home Screen</strong>.
+              </div>
+              <div class="flex flex-col gap-2 pt-1">
+                <button type="button" id="btn-install-now" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">
+                  Install Aplikasi
+                </button>
+                <button type="button" id="btn-skip-install" class="w-full py-2.5 rounded-xl border border-[#D6DDD9] dark:border-darkborder text-[#4A5951] dark:text-[#C8D6CE] hover:bg-[#F8FAF9] dark:hover:bg-darkelevated text-xs font-semibold transition">
+                  Tidak, Lanjut ke Web
+                </button>
+              </div>
+            </div>
+          `;
+          document.body.appendChild(wrap);
+
+          const closeChoice = () => {
+            Storage.set('of_install_choice_done', true);
+            wrap.remove();
+          };
+
+          document.getElementById('btn-skip-install').onclick = closeChoice;
+
+          document.getElementById('btn-install-now').onclick = async () => {
+            if (deferredPrompt) {
+              deferredPrompt.prompt();
+              const res = await deferredPrompt.userChoice;
+              deferredPrompt = null;
+              if (res && res.outcome === 'accepted') closeChoice();
+            } else if (isIOS) {
+              document.getElementById('ios-install-hint').classList.remove('hidden');
+            } else {
+              showToast('Ketuk menu browser (⋮) lalu pilih "Install app" / "Tambahkan ke layar utama".');
+              closeChoice();
+            }
+          };
+        }
+
+        setTimeout(showInstallChoiceModal, 600);
+      })();
+
       initBackend();
     })();
   </script>
