@@ -3363,19 +3363,18 @@
             const btn = document.getElementById('feedback-submit-btn');
             if (btn) { btn.disabled = true; btn.textContent = 'Mengirim...'; }
             try {
-              const res = await fetch('https://formsubmit.co/ajax/digiwork.inc@gmail.com', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: JSON.stringify({
-                  _subject: 'digiwork overflow feedback',
+              if (state.mode === 'firebase' && state.fb) {
+                const { fsMod, db } = state.fb;
+                await fsMod.addDoc(fsMod.collection(db, 'feedbacks'), {
+                  subject: 'digiwork overflow feedback',
+                  userId: (state.user && state.user.uid) || 'anonymous',
                   name: (state.user && state.user.displayName) || 'Pengguna OrderFlow',
                   email: (state.user && state.user.email) || '-',
                   business: (state.business && state.business.name) || '-',
-                  message: msg
-                })
-              });
-              const data = await res.json().catch(() => ({}));
-              if (!res.ok || data.success === 'false') throw new Error('Gagal');
+                  message: msg,
+                  createdAt: Date.now()
+                });
+              }
               fbForm.reset();
               showToast('Terima kasih! Feedback Anda berhasil dikirim.');
             } catch (err) {
