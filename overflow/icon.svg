@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">OVER FLOW</title><desc id="desc">Emerald vector app icon with a clean interwoven OF flow monogram.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00c978"/><stop offset=".48" stop-color="#00452f"/><stop offset="1" stop-color="#001b13"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dffff0"/><stop offset=".28" stop-color="#57ffb0"/><stop offset=".68" stop-color="#00c77c"/><stop offset="1" stop-color="#00744c"/></linearGradient>
+ <linearGradient id="shine2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#aaffd0"/><stop offset=".45" stop-color="#20e99a"/><stop offset="1" stop-color="#008a58"/></linearGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="105" fill="#00170f"/>
+<rect x="18" y="18" width="476" height="476" rx="91" fill="url(#bg)" stroke="#16e889" stroke-width="2.5"/>
+<path d="M20 130Q20 20 130 20H340C286 93 190 89 110 140Q48 180 20 250Z" fill="#4affad" opacity=".09"/>
+<path d="M492 360Q492 492 360 492H150C218 421 323 438 400 385Q466 340 492 280Z" fill="#00f18a" opacity=".08"/>
+<!-- O: continuous, broad flowing loop -->
+<path d="M247 105C164 105 96 170 96 255C96 340 163 407 247 407C307 407 350 369 385 319L349 293C319 333 289 357 248 357C191 357 146 312 146 255C146 198 191 155 247 155C285 155 314 176 341 211L379 181C345 133 303 105 247 105Z" fill="url(#shine)" stroke="#9affc8" stroke-width="2" filter="url(#glow)"/>
+<!-- F: clear flowing stem and two arms -->
+<path d="M314 204C338 167 373 145 423 145H458C455 173 435 193 408 195H383C362 195 349 205 337 224L307 273C282 314 255 341 218 359C248 327 269 290 289 249Z" fill="url(#shine2)" stroke="#b8ffd7" stroke-width="2" stroke-linejoin="round"/>
+<path d="M278 275C291 254 307 243 330 243H438C434 269 416 286 391 288H353C340 288 331 295 322 310C295 354 263 379 217 393C242 369 260 337 278 306Z" fill="url(#shine)" stroke="#8effc2" stroke-width="2" stroke-linejoin="round"/>
+<path d="M113 218C128 165 173 132 225 129" fill="none" stroke="#e5fff0" stroke-width="3" opacity=".5" stroke-linecap="round"/>
+<rect x="18" y="18" width="476" height="476" rx="91" fill="none" stroke="#4bffad" stroke-width="1.5" opacity=".65"/>
+</svg>
